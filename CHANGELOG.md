@@ -1,0 +1,13 @@
+# Changelog
+
+## v1.0.0 — 2026-11-29
+
+First public release.
+
+- three.js template: five-floor glass tower (lobby, services, groups, sub-folders, repos/venvs), roof crown coloured
+  by backup health, supercar basement B1 with a car that drives in and out
+- Animated agents and seated colleagues, live screens (kanban, NOC wall, mind-map, system core)
+- Day / dusk / night, rain, search, lift bar, inspector panel, mobile layout, optional music
+- `scripts/export_tree.py`: privacy-safe folder scanner (names hidden by default)
+- `scripts/make_demo.py`: fake demo data
+- `SKILL.md` + references (schema, design, performance, testing) for use as a Claude Code skill
