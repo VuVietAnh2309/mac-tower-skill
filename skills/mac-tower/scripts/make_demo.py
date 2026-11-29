@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Write template/machine.json with made-up folders, so the tower runs without scanning anything real."""
-import json, os, random
+"""Write made-up folder data (default: ../template/machine.json, or the path given) so the tower runs without a scan."""
+import json, os, random, sys
 random.seed(7)
 B = lambda kb: f"~{kb/1048576:.1f} GB" if kb >= 1048576 else f"~{max(1, round(kb/1024))} MB"
 SPEC = [  # id, category, backup, children
@@ -41,6 +41,6 @@ data = {
     "groups": groups,
     "totals": {"repos": R, "venvs": V, "kb": sum(g["kb"] for g in groups)},
 }
-out = os.path.join(os.path.dirname(__file__), "..", "template", "machine.json")
+out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "template", "machine.json")
 json.dump(data, open(out, "w"), ensure_ascii=False, indent=1)
 print("wrote", os.path.normpath(out), len(groups), "groups")

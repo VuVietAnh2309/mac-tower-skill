@@ -10,13 +10,18 @@ Closed it stands in a night city; Space opens it and the storeys lift apart; 0�
 
 ## Workflow
 
-1. **Data** – `python3 scripts/export_tree.py <root> --out template/machine.json --owner <NAME>`.
+Paths below are relative to this skill's folder (`${CLAUDE_PLUGIN_ROOT}/skills/mac-tower` when installed as a plugin,
+`~/.claude/skills/mac-tower` when copied by hand). Never write into the skill folder itself.
+
+0. **Workspace** – copy `template/` to where the user wants the tower (default `./mac-tower`):
+   `cp -R <skill>/template ./mac-tower`.
+1. **Data** – `python3 <skill>/scripts/export_tree.py <root> --out ./mac-tower/machine.json --owner <NAME>`.
    Defaults are privacy-safe: level-2 names hidden, no file names, no absolute paths, rounded sizes.
    `--show-names` exports names (keep that file local), `--hide <group>` drops a group's children,
-   `--category NAME=cat` fixes colours. Without a scan, `python3 scripts/make_demo.py` writes fake data.
+   `--category NAME=cat` fixes colours. Fake data instead: `python3 <skill>/scripts/make_demo.py ./mac-tower/machine.json`.
    Schema: [references/data-schema.md](references/data-schema.md).
-2. **Serve** – `cd template && python3 -m http.server 8765 --bind 127.0.0.1`, open http://127.0.0.1:8765/.
-   Optional music: drop `template/media/bgm.m4a` (git-ignored, never publish someone's song).
+2. **Serve** – `cd mac-tower && python3 -m http.server 8765 --bind 127.0.0.1`, open http://127.0.0.1:8765/.
+   Optional music: drop `media/bgm.m4a` next to index.html (never publish someone's song).
 3. **Personalise** – the `tower` block in machine.json: `owner`, `ownerTitle`, `root`, `guide`, `car`, `backupRemote`.
 4. **Extend / restyle** – read [references/design.md](references/design.md) first (floor map, palette, how people,
    decor, garage and screens are built), then [references/performance.md](references/performance.md) before

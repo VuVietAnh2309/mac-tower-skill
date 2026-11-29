@@ -15,8 +15,19 @@ interactive night-city high-rise. Every floor is a layer of your disk, and AI-ag
 
 ## Quick start
 
+**As a Claude Code plugin** (recommended):
+
+```
+/plugin marketplace add VuVietAnh2309/mac-tower-skill
+/plugin install mac-tower@mac-tower
+```
+
+Then ask Claude: *"build me a 3D tower of my Documents folder"*.
+
+**Or run it by hand:**
+
 ```bash
-git clone https://github.com/VuVietAnh2309/mac-tower-skill && cd mac-tower-skill
+git clone https://github.com/VuVietAnh2309/mac-tower-skill && cd mac-tower-skill/skills/mac-tower
 python3 scripts/make_demo.py                                   # fake data — or scan your own folder:
 python3 scripts/export_tree.py ~/Documents --out template/machine.json --owner YOURNAME
 cd template && python3 -m http.server 8765 --bind 127.0.0.1    # open http://127.0.0.1:8765/
@@ -82,7 +93,7 @@ URL options: `?sky=day|night`, `?weather=rain`, `?backup=ok|stale|failed`, `?deb
 - sub-folder names are **not** exported (blocks are unnamed) — `--show-names` adds them, keep that file local
 - file names and absolute paths are never exported; sizes are rounded
 - `--hide <folder>` drops a folder's contents entirely; `--no-backup <folder>` marks it as not backed up
-- `template/media/` (music) and `machine-full.json` are git-ignored
+- `media/` (music) and `machine-full.json` are git-ignored
 </details>
 
 <details>
@@ -98,7 +109,7 @@ Add a `tower` block to `machine.json` (the exporter writes `owner` and `root` fo
 ```
 
 The owner's name goes on the lobby sign, the floor-4 office nameplate and the agent sitting at its desk.
-Full schema: [references/data-schema.md](references/data-schema.md).
+Full schema: [data-schema.md](skills/mac-tower/references/data-schema.md).
 </details>
 
 <details>
@@ -106,14 +117,17 @@ Full schema: [references/data-schema.md](references/data-schema.md).
 
 <br>
 
+Install through the plugin marketplace (above), or copy just the skill folder:
+
 ```bash
-git clone https://github.com/VuVietAnh2309/mac-tower-skill ~/.claude/skills/mac-tower
+git clone https://github.com/VuVietAnh2309/mac-tower-skill /tmp/mac-tower
+cp -R /tmp/mac-tower/skills/mac-tower ~/.claude/skills/
 ```
 
-Then ask Claude things like *"build me a 3D tower of my Documents folder"* or *"add a rooftop helipad to the Mac Tower"*.
-[SKILL.md](SKILL.md) holds the workflow and rules; [references/](references/) cover the
-[data schema](references/data-schema.md), [design language](references/design.md),
-[performance budget](references/performance.md) and [visual testing](references/testing.md).
+Ask Claude things like *"build me a 3D tower of my Documents folder"* or *"add a rooftop helipad to the Mac Tower"*.
+[SKILL.md](skills/mac-tower/SKILL.md) holds the workflow and rules; [references/](skills/mac-tower/references/) cover the
+[data schema](skills/mac-tower/references/data-schema.md), [design language](skills/mac-tower/references/design.md),
+[performance budget](skills/mac-tower/references/performance.md) and [visual testing](skills/mac-tower/references/testing.md).
 </details>
 
 <details>
@@ -122,12 +136,14 @@ Then ask Claude things like *"build me a 3D tower of my Documents folder"* or *"
 <br>
 
 ```
-SKILL.md                 skill entry point for Claude Code
-references/              schema, design, performance, testing notes
-scripts/export_tree.py   scan a folder → machine.json (stdlib only)
-scripts/make_demo.py     fake data for a quick look
-template/                index.html + main.js (three.js via CDN importmap) + machine.json
-assets/                  README images
+.claude-plugin/              plugin.json + marketplace.json (installable with /plugin)
+skills/mac-tower/
+  SKILL.md                   skill entry point for Claude Code
+  references/                schema, design, performance, testing notes
+  scripts/export_tree.py     scan a folder → machine.json (stdlib only)
+  scripts/make_demo.py       fake data for a quick look
+  template/                  index.html + main.js (three.js via CDN importmap) + machine.json
+assets/                      README images
 ```
 </details>
 

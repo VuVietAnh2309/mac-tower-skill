@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.1.0 — 2026-11-29
+
+- Installable as a Claude Code plugin: `/plugin marketplace add VuVietAnh2309/mac-tower-skill`
+- Skill moved to `skills/mac-tower/`; the skill copies the template into a workspace instead of writing into itself
+- `make_demo.py` takes an output path
+
 ## v1.0.0 — 2026-11-29
 
 First public release.

@@ -1,0 +1,14 @@
+{
+  "name": "mac-tower",
+  "owner": { "name": "Vu Viet Anh", "url": "https://github.com/VuVietAnh2309" },
+  "metadata": { "description": "Mac Tower — your folders as a 3D glass office tower" },
+  "plugins": [
+    {
+      "name": "mac-tower",
+      "source": "./",
+      "description": "Turn a folder tree into an interactive three.js 3D office tower — floors for folders, repos and services, animated agents, night city.",
+      "version": "1.1.0",
+      "category": "visualization"
+    }
+  ]
+}
