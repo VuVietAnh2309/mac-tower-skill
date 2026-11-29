@@ -1,56 +1,136 @@
-# Mac Tower 🏙️
+<h1 align="center">🏙️ Mac Tower</h1>
 
-**Your folders as a 3D glass office tower.** A Claude Code skill + a no-build three.js template that turns a folder
-tree (e.g. `~/Documents`) into an interactive night-city high-rise. Every floor is a layer of your disk, and AI agent
-"staff" work inside it.
+<p align="center"><b>Your folders as a 3D glass office tower.</b><br>
+A Claude Code skill + a no-build three.js template that turns a folder tree (e.g. <code>~/Documents</code>) into an
+interactive night-city high-rise. Every floor is a layer of your disk, and AI-agent "staff" work inside it.</p>
 
-<!-- screenshot -->
-<p align="center"><img src="assets/tower.png" alt="Mac Tower — closed view in the night city" width="100%"></p>
+<p align="center">
+  <img src="https://img.shields.io/badge/three.js-0.160-black?logo=threedotjs" alt="three.js">
+  <img src="https://img.shields.io/badge/build-none-brightgreen" alt="no build">
+  <img src="https://img.shields.io/badge/Claude%20Code-skill-d97757" alt="Claude Code skill">
+  <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT">
+</p>
 
-## What's inside the building
-
-| Floor | Shows | Fit-out |
-|---|---|---|
-| **Roof** | backup health | crown + light beam: green ok · amber stale · red failed |
-| **4** | git repos & venvs | security floor, laser perimeter, key vault, owner's command office |
-| **3** | sub-folders | mind-map whiteboard, brainstorm tables, filing cabinets |
-| **2** | top-level folders | bench desks, live kanban fed by the agents, coffee corner |
-| **1** | background services | server racks, NOC video wall |
-| **S** | machine guide | lobby, reception, café, live info wall |
-| **B1** | — | supercar vault with a car that drives in and out |
-
-Plus: day / night, rain, auto-rotate, search (⌘K), backup / GitHub link lines, optional background music, mobile layout.
+<p align="center"><img src="assets/tower.png" alt="Mac Tower at dusk: five glass floors, rooftop MAC TOWER sign, GitHub and Google Drive beacons, overview panel" width="100%"></p>
 
 ## Quick start
 
 ```bash
 git clone https://github.com/VuVietAnh2309/mac-tower-skill && cd mac-tower-skill
-python3 scripts/make_demo.py                       # fake data, or scan your own:
+python3 scripts/make_demo.py                                   # fake data — or scan your own folder:
 python3 scripts/export_tree.py ~/Documents --out template/machine.json --owner YOURNAME
-cd template && python3 -m http.server 8765 --bind 127.0.0.1
-# open http://127.0.0.1:8765/
+cd template && python3 -m http.server 8765 --bind 127.0.0.1    # open http://127.0.0.1:8765/
 ```
 
-Keys: **Space** open/close · **0–4** floors · **B** basement · **Esc** back · **N** day/night · **W** weather ·
-**A** agents · **M** music · **I** panel · **⌘K** search.
+Click the tower (or press **Space**) to open it — the facade fades and the storeys lift apart.
 
-### Privacy
-`export_tree.py` is safe by default: sub-folder names are hidden, file names and absolute paths are never exported,
-sizes are rounded. `--show-names` includes names — keep that output local. `--hide <folder>` drops a folder's
-contents entirely. Music goes in `template/media/` (git-ignored).
+<details>
+<summary><b>🏢 What's on each floor</b></summary>
 
-## Use it as a Claude Code skill
+<br>
+
+| Floor | Shows | Fit-out |
+|---|---|---|
+| **Roof** | backup health | crown ring + light beam: 🟢 ok · 🟠 stale · 🔴 failed |
+| **4** | git repos & venvs | security floor — laser perimeter, CCTV, key vault, the owner's command office |
+| **3** | sub-folders | mind-map whiteboard of your folders, brainstorm tables, filing cabinets |
+| **2** | top-level folders | bench desks, a live kanban fed by the agents' tasks, coffee corner |
+| **1** | background services | server racks with blinking LEDs, NOC video wall, meeting room |
+| **S** | machine guide | lobby with reception, brand screen, café, live info wall |
+| **B1** | — | supercar vault with turntables and a car that drives in and out on its own |
+
+Block size = folder size, colour = category, white pin = repo on GitHub, red cap = venv, 🔒 = don't move.
+</details>
+
+<details>
+<summary><b>✨ Features</b></summary>
+
+<br>
+
+- Day / dusk / night sky, rain, bloom, reflections, auto-rotate
+- Animated agents with roles per floor (backup, audit, tidy, index, git…) and seated colleagues typing
+- Search any folder with <kbd>⌘K</kbd>, lift bar to jump floors, inspector panel with sizes and backup status
+- Backup / GitHub link lines between floors and the beacons on the roof
+- Optional background music (your own file, never committed)
+- Mobile layout with a bottom sheet
+- ~1.7k draw calls closed view, 60 fps — merged people, frozen static decor, layered basement
+</details>
+
+<details>
+<summary><b>⌨️ Keyboard</b></summary>
+
+<br>
+
+| Key | Action | Key | Action |
+|---|---|---|---|
+| <kbd>Space</kbd> | open / close the tower | <kbd>N</kbd> | day ↔ night |
+| <kbd>0</kbd>–<kbd>4</kbd> | fly to a floor | <kbd>W</kbd> | weather |
+| <kbd>B</kbd> | basement B1 | <kbd>A</kbd> | agents on / off |
+| <kbd>Esc</kbd> | step back | <kbd>M</kbd> | music |
+| <kbd>⌘K</kbd> | search | <kbd>I</kbd> | hide the panel |
+
+URL options: `?sky=day|night`, `?weather=rain`, `?backup=ok|stale|failed`, `?debug` (exposes `window.__tower`).
+</details>
+
+<details>
+<summary><b>🔒 Privacy</b></summary>
+
+<br>
+
+`export_tree.py` is safe by default:
+
+- sub-folder names are **not** exported (blocks are unnamed) — `--show-names` adds them, keep that file local
+- file names and absolute paths are never exported; sizes are rounded
+- `--hide <folder>` drops a folder's contents entirely; `--no-backup <folder>` marks it as not backed up
+- `template/media/` (music) and `machine-full.json` are git-ignored
+</details>
+
+<details>
+<summary><b>🎨 Personalise</b></summary>
+
+<br>
+
+Add a `tower` block to `machine.json` (the exporter writes `owner` and `root` for you):
+
+```json
+"tower": { "owner": "ANHVU", "ownerTitle": "Chief Architect", "root": "~/Documents",
+           "guide": "00_Machine_Guide", "car": "Mac One", "backupRemote": "Google Drive" }
+```
+
+The owner's name goes on the lobby sign, the floor-4 office nameplate and the agent sitting at its desk.
+Full schema: [references/data-schema.md](references/data-schema.md).
+</details>
+
+<details>
+<summary><b>🤖 Use it as a Claude Code skill</b></summary>
+
+<br>
 
 ```bash
 git clone https://github.com/VuVietAnh2309/mac-tower-skill ~/.claude/skills/mac-tower
 ```
 
-Then ask Claude *"build me a 3D tower of my Documents folder"* or *"add a rooftop helipad to the Mac Tower"*.
-[SKILL.md](SKILL.md) holds the workflow; [references/](references/) cover the data schema, design language,
-performance budget and visual testing.
+Then ask Claude things like *"build me a 3D tower of my Documents folder"* or *"add a rooftop helipad to the Mac Tower"*.
+[SKILL.md](SKILL.md) holds the workflow and rules; [references/](references/) cover the
+[data schema](references/data-schema.md), [design language](references/design.md),
+[performance budget](references/performance.md) and [visual testing](references/testing.md).
+</details>
 
-## Stack
-three.js 0.160 (CDN importmap, no build) · CSS2D labels · UnrealBloom · Python 3 stdlib exporter.
+<details>
+<summary><b>📁 Repo layout</b></summary>
+
+<br>
+
+```
+SKILL.md                 skill entry point for Claude Code
+references/              schema, design, performance, testing notes
+scripts/export_tree.py   scan a folder → machine.json (stdlib only)
+scripts/make_demo.py     fake data for a quick look
+template/                index.html + main.js (three.js via CDN importmap) + machine.json
+assets/                  README images
+```
+</details>
 
 ## License
-MIT
+
+MIT © Vu Viet Anh
