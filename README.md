@@ -42,12 +42,12 @@ Click the tower (or press **Space**) to open it — the facade fades and the sto
 
 | Floor | Shows | Fit-out |
 |---|---|---|
-| **Roof** | backup health | crown ring + light beam: 🟢 ok · 🟠 stale · 🔴 failed |
+| **Roof** | backup health | crown ring + light beam: 🟢 ok · 🟠 stale · 🔴 failed; infinity pool with floats, SKY BAR with a robot bartender, DJ booth with stage lights |
 | **4** | git repos & venvs | security floor — laser perimeter, CCTV, key vault, the owner's command office with trophy cabinet, mini bar and motorised curtains |
 | **3** | sub-folders | mind-map whiteboard of your folders, brainstorm tables, filing cabinets |
 | **2** | top-level folders | bench desks, a live kanban fed by the agents' tasks, coffee corner |
 | **1** | background services | server racks with blinking LEDs, NOC video wall, meeting room |
-| **S** | machine guide | lobby with reception, brand screen, café, live info wall |
+| **S** | machine guide | lobby with a robot receptionist that waves hello, robot vacuum, brand screen, café, live info wall |
 | **B1** | — | supercar vault: turntables, EV chargers with live screens, a service lift with a mechanic, a car that drives in and out on its own |
 
 Block size = folder size, colour = category, white pin = repo on GitHub, red cap = venv, 🔒 = don't move.

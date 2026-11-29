@@ -3246,6 +3246,170 @@ const extras = { fins: [], fw: null };
   rb.position.set(-150, -25, -220); rb.lookAt(0, -25, 0); scene.add(rb); rb.visible = false;
   extras.rainbow = { m: rb, until: -1, wasRain: 0 };
 }
+// ---------- robots: lobby receptionist + robot vacuum, rooftop SKY BAR with a bartender and a DJ ----------
+function makeRobot({ body = 0xf2f5fa, accent = 0x4fe3ff, trim = 0xe2bd78 } = {}) {
+  const T = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.25, metalness: 0.3, transparent: true, ...o });
+  const shell = T(body), dark = T(0x0b0f17, { roughness: 0.08, metalness: 0.8 }), gold = T(trim, { metalness: 1, roughness: 0.3, emissive: 0x3a2808, emissiveIntensity: 0.4 });
+  const glowM = new THREE.MeshBasicMaterial({ color: accent, transparent: true });
+  const g = new THREE.Group(), add = (geo, m, x, y, z, p = g) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; p.add(o); return o; };
+  const ring = add(new THREE.TorusGeometry(0.22, 0.03, 8, 32), glowM, 0, 0.06, 0); ring.rotation.x = Math.PI / 2;
+  add(new THREE.CylinderGeometry(0.16, 0.22, 0.12, 24), dark, 0, 0.12, 0);
+  add(new THREE.SphereGeometry(0.3, 24, 16), shell, 0, 0.52, 0).scale.set(1, 1.25, 0.9);
+  add(new THREE.TorusGeometry(0.3, 0.018, 8, 32), gold, 0, 0.74, 0).rotation.x = Math.PI / 2;
+  const chest = add(new THREE.PlaneGeometry(0.2, 0.12), glowM, 0, 0.56, 0.275);
+  add(new THREE.CylinderGeometry(0.06, 0.08, 0.12, 12), dark, 0, 0.88, 0);
+  const head = new THREE.Group(); head.position.set(0, 1.07, 0); g.add(head);
+  add(new THREE.SphereGeometry(0.24, 24, 16), shell, 0, 0, 0, head).scale.set(1.15, 0.9, 1);
+  add(new THREE.SphereGeometry(0.205, 24, 12, -1.0, 2.0, 0.85, 1.25), dark, 0, 0, 0.04, head).scale.set(1.15, 0.95, 1);
+  const eyes = [-0.075, 0.075].map(x => add(new THREE.CapsuleGeometry(0.022, 0.03, 4, 8), glowM, x, 0.01, 0.235, head));
+  add(new THREE.CylinderGeometry(0.008, 0.008, 0.18, 6), gold, 0, 0.27, 0, head);
+  const tip = add(new THREE.SphereGeometry(0.035, 10, 8), glowM, 0, 0.37, 0, head);
+  const arms = [-1, 1].map(s => {
+    const a = new THREE.Group(); a.position.set(s * 0.33, 0.72, 0); g.add(a);
+    add(new THREE.SphereGeometry(0.07, 12, 10), gold, 0, 0, 0, a);
+    add(new THREE.CapsuleGeometry(0.05, 0.28, 4, 10), shell, 0, -0.2, 0, a);
+    add(new THREE.SphereGeometry(0.06, 12, 10), dark, 0, -0.4, 0, a);
+    return a;
+  });
+  g.traverse(o => { if (o.isMesh) o.userData.dyn = true; });
+  return { g, head, arms, eyes, ring, tip, chest, glowM };
+}
+function bubbleTex(title, sub, bg = "rgba(14,22,38,.92)", fg = "#ffe3a8") {
+  const c = document.createElement("canvas"); c.width = 512; c.height = 200; const x = c.getContext("2d");
+  x.fillStyle = bg; x.beginPath(); x.roundRect(8, 8, 496, 150, 40); x.fill();
+  x.beginPath(); x.moveTo(230, 156); x.lineTo(256, 192); x.lineTo(282, 156); x.fill();
+  x.strokeStyle = "rgba(226,189,120,.8)"; x.lineWidth = 4; x.beginPath(); x.roundRect(8, 8, 496, 150, 40); x.stroke();
+  x.fillStyle = fg; x.textAlign = "center"; x.font = "800 58px Inter, system-ui, sans-serif"; x.fillText(title, 256, 76);
+  x.fillStyle = "#9fc8ff"; x.font = "600 30px Inter, system-ui, sans-serif"; x.fillText(sub, 256, 128);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const robots = {};
+{
+  // lobby: receptionist robot behind the curved desk, greeting visitors with a wave and a speech bubble
+  const g = floors[0], HD = SD / 2, cz = HD - 8.2;
+  const rc = makeRobot({ accent: 0x4fe3ff }); rc.g.position.set(0, 0.32, cz + 1.0); rc.g.scale.setScalar(1.25); g.add(rc.g);
+  const step = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.46, 0.3, 28), new THREE.MeshStandardMaterial({ color: 0x1a1d24, metalness: 0.6, roughness: 0.3, transparent: true })); step.position.set(0, 0.15, cz + 1.0); step.userData.dyn = true; g.add(step);
+  const bub = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.59), new THREE.MeshBasicMaterial({ map: bubbleTex("Xin chào!", "Mac Tower xin phục vụ"), transparent: true, depthWrite: false }));
+  bub.position.set(0, 1.8, 0.15); bub.userData.dyn = true; rc.g.add(bub);
+  // robot vacuum circling the entrance carpet
+  const vac = new THREE.Group(); g.add(vac);
+  const vm = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.3, metalness: 0.4, transparent: true, ...o });
+  const vb = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.08, 28), vm(0x1a1d24)); vb.position.y = 0.05; vac.add(vb);
+  const vt = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.03, 28), vm(0xe8edf5)); vt.position.y = 0.1; vac.add(vt);
+  const vl = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.02, 10), new THREE.MeshBasicMaterial({ color: 0x3ddc84, transparent: true })); vl.position.set(0, 0.12, 0.1); vac.add(vl);
+  vac.traverse(o => { if (o.isMesh) o.userData.dyn = true; });
+  robots.lobby = { rc, bub, vac, vl, HD };
+
+  // rooftop SKY BAR between the loungers and the pool: counter, bottle shelf, neon sign, robot bartender, stools,
+  // a DJ booth with moving stage lights on the west side, floats drifting in the pool, festoon lights overhead
+  const pz = -SD * 0.17, pd = SD * 0.56, tz0 = pz + pd / 2 + 0.4, tz1 = SD / 2 - 0.35, tw = SW * 0.84;
+  const poolD = (tz1 - tz0) * 0.55, poolZ = tz1 - poolD / 2 - 0.15, Y = 0.68;
+  const M = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.5, ...o });
+  const put = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, Y + y, z); o.castShadow = true; roof.add(o); return o; };
+  const gold = M(0xe2bd78, { metalness: 1, roughness: 0.3, emissive: 0x3a2808, emissiveIntensity: 0.5 });
+  const bx0 = tw / 2 - 4.6, bx1 = tw / 2 - 0.8, bxc = (bx0 + bx1) / 2, cz2 = tz0 + 3.0;
+  put(new THREE.BoxGeometry(bx1 - bx0, 1.0, 0.55), M(0x1c120c), bxc, 0.5, cz2);
+  put(new THREE.BoxGeometry(bx1 - bx0 + 0.1, 0.05, 0.65), M(0x0a0b0f, { roughness: 0.08, metalness: 0.6 }), bxc, 1.02, cz2);
+  put(new THREE.BoxGeometry(bx1 - bx0, 0.03, 0.03), new THREE.MeshBasicMaterial({ color: 0xff4fa3 }), bxc, 0.08, cz2 + 0.29);
+  put(new THREE.BoxGeometry(bx1 - bx0, 0.03, 0.03), gold, bxc, 0.95, cz2 + 0.29);
+  // back shelf with bottles
+  const sz = tz0 + 1.55;
+  put(new THREE.BoxGeometry(bx1 - bx0, 1.5, 0.3), M(0x1c120c), bxc, 0.75, sz);
+  const cols = [0x2f7a4c, 0x7a2f3a, 0xd9a868, 0x3a5f8a, 0xe8edf5, 0xff8a3a, 0x5a3a22];
+  for (let r = 0; r < 2; r++) {
+    put(new THREE.BoxGeometry(bx1 - bx0 - 0.1, 0.03, 0.1), new THREE.MeshBasicMaterial({ color: 0xffb85a }), bxc, 0.9 + r * 0.45, sz + 0.16);
+    for (let k = 0; k < 11; k++) put(new THREE.CylinderGeometry(0.05, 0.055, 0.3, 8), M(cols[(k + r * 3) % 7], { roughness: 0.1, transparent: true, opacity: 0.85 }), bx0 + 0.3 + k * (bx1 - bx0 - 0.6) / 10, 1.08 + r * 0.45, sz + 0.2).castShadow = false;
+  }
+  // neon sign
+  const neon = (() => {
+    const c = document.createElement("canvas"); c.width = 512; c.height = 160; const x = c.getContext("2d");
+    x.shadowColor = "#ff4fa3"; x.shadowBlur = 24; x.strokeStyle = "#ffd1ea"; x.lineWidth = 6; x.font = "italic 800 104px Inter, system-ui, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle";
+    x.strokeText("SKY BAR", 256, 84); x.fillStyle = "#ff6fb8"; x.fillText("SKY BAR", 256, 84);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  })();
+  const sign = put(new THREE.PlaneGeometry(2.4, 0.75), new THREE.MeshBasicMaterial({ map: neon, transparent: true, depthWrite: false }), bxc, 2.0, sz + 0.17);
+  sign.castShadow = false; sign.userData.dyn = true;
+  // stools on the pool side
+  for (let k = 0; k < 4; k++) {
+    const x = bx0 + 0.6 + k * (bx1 - bx0 - 1.2) / 3;
+    put(new THREE.CylinderGeometry(0.2, 0.2, 0.07, 16), M(0xff4fa3, { roughness: 0.4 }), x, 0.75, cz2 + 0.75);
+    put(new THREE.CylinderGeometry(0.03, 0.03, 0.72, 8), gold, x, 0.36, cz2 + 0.75);
+    put(new THREE.CylinderGeometry(0.16, 0.16, 0.02, 16), gold, x, 0.01, cz2 + 0.75);
+  }
+  // cocktails on the counter
+  for (const [x, c] of [[bx0 + 0.9, 0xff8a3a], [bxc + 0.4, 0x4fe3ff], [bx1 - 0.7, 0xff4fa3]]) {
+    put(new THREE.CylinderGeometry(0.06, 0.02, 0.12, 12), M(0xdff3ff, { transparent: true, opacity: 0.45, roughness: 0.05 }), x, 1.12, cz2 + 0.05).castShadow = false;
+    put(new THREE.CylinderGeometry(0.05, 0.02, 0.08, 12), new THREE.MeshBasicMaterial({ color: c }), x, 1.12, cz2 + 0.05).castShadow = false;
+  }
+  const bar = makeRobot({ accent: 0xff4fa3, body: 0xf2f5fa, trim: 0xe2bd78 }); bar.g.position.set(bxc - 0.6, Y + 0.38, cz2 - 0.55); bar.g.scale.setScalar(1.05); roof.add(bar.g);
+  put(new THREE.BoxGeometry(bx1 - bx0 - 0.2, 0.38, 0.6), M(0x2a1c14), bxc, 0.19, cz2 - 0.55);   // raised floor behind the counter
+  const shaker = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.22, 12), M(0xdfe4ea, { metalness: 0.9, roughness: 0.2 })); shaker.position.set(0, -0.48, 0.02); bar.arms[1].add(shaker);
+  // DJ booth on the west side
+  const dx = -tw / 2 + 2.4, dz = tz0 + 2.4;
+  put(new THREE.BoxGeometry(2.0, 1.0, 0.8), M(0x101318, { metalness: 0.4 }), dx, 0.5, dz);
+  const deckFace = put(new THREE.PlaneGeometry(1.9, 0.5), new THREE.MeshBasicMaterial({ color: 0x6f5bff, transparent: true }), dx, 0.55, dz + 0.41); deckFace.castShadow = false; deckFace.userData.dyn = true;
+  for (const s of [-0.5, 0.5]) { const t = put(new THREE.CylinderGeometry(0.28, 0.28, 0.04, 24), M(0x1a1d24, { metalness: 0.6 }), dx + s, 1.03, dz); t.userData.dyn = true; }
+  for (const s of [-1, 1]) {
+    put(new THREE.BoxGeometry(0.7, 1.6, 0.6), M(0x0b0d12), dx + s * 1.5, 0.8, dz);
+    for (const [y, r] of [[1.15, 0.2], [0.55, 0.26]]) put(new THREE.CircleGeometry(r, 24), M(0x22252b, { metalness: 0.6, roughness: 0.4 }), dx + s * 1.5, y, dz + 0.305).castShadow = false;
+  }
+  const dj = makeRobot({ accent: 0xa294ff, body: 0xc9d1de }); dj.g.position.set(dx, Y + 0.38, dz - 0.7); dj.g.scale.setScalar(1.05); roof.add(dj.g);
+  put(new THREE.BoxGeometry(2.0, 0.38, 0.7), M(0x101318, { metalness: 0.4 }), dx, 0.19, dz - 0.75);
+  const phones = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.035, 8, 24, Math.PI), M(0x111215)); phones.position.set(0, 0.06, 0); phones.rotation.z = 0; dj.head.add(phones);
+  // moving stage lights
+  const beamTex = (() => { const c = document.createElement("canvas"); c.width = 4; c.height = 128; const x = c.getContext("2d"); const gr = x.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, "rgba(255,255,255,0.55)"); gr.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = gr; x.fillRect(0, 0, 4, 128); return new THREE.CanvasTexture(c); })();
+  const stage = [-1, 1].map(s => {
+    const p = new THREE.Group(); p.position.set(dx + s * 1.5, Y + 1.65, dz); roof.add(p);
+    const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.9, 7, 16, 1, true).translate(0, 3.5, 0), new THREE.MeshBasicMaterial({ map: beamTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
+    p.add(cone); cone.userData.dyn = true; return { p, cone, s };
+  });
+  // pool floats
+  const floats = [[0xff6fa8, -3.5, 0], [0xf2c14e, 2.6, 1.2], [0x4fe3ff, 6.0, -0.8]].map(([c, x, z], k) => {
+    const f = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.15, 12, 28), M(c, { roughness: 0.35 })); f.rotation.x = Math.PI / 2;
+    f.position.set(x, Y + 0.06, poolZ + z); roof.add(f); f.userData.dyn = true; return { f, x, z, k };
+  });
+  // festoon lights over the terrace
+  const bulbs = [];
+  for (const z of [tz0 + 1.4, poolZ - 0.5, poolZ + 2.2]) for (let k = 0; k <= 24; k++) { const u = k / 24; bulbs.push(new THREE.Vector3(-tw / 2 + 0.4 + u * (tw - 0.8), Y + 2.9 - Math.sin(u * Math.PI * 3) ** 2 * 0.5, z)); }
+  const bm = new THREE.MeshBasicMaterial({ color: 0xffd28a, transparent: true });
+  const bi = new THREE.InstancedMesh(new THREE.SphereGeometry(0.06, 8, 6), bm, bulbs.length);
+  const MM = new THREE.Matrix4(); bulbs.forEach((p, k) => bi.setMatrixAt(k, MM.makeTranslation(p.x, p.y, p.z))); roof.add(bi); city.lampMats.push(bm);
+  robots.roof = { bar, dj, stage, floats, sign, deckFace, poolZ, Y };
+}
+function updateRobots(t, dt) {
+  const L = robots.lobby, R = robots.roof;
+  const bob = (r, ph) => { r.g.children[0].position.y = 0.06; r.ring.scale.setScalar(1 + 0.1 * Math.sin(t * 3 + ph)); r.head.rotation.y = Math.sin(t * 0.6 + ph) * 0.35;
+    const blink = (t + ph) % 4 < 0.12; for (const e of r.eyes) e.scale.y = blink ? 0.15 : 1; r.tip.visible = Math.sin(t * 4 + ph) > -0.4; };
+  // receptionist: waves + speech bubble 3 s out of every 9
+  const rc = L.rc; bob(rc, 0);
+  const greet = t % 9 < 3; L.bub.visible = greet && (mode === "closed" || mode === "open" || (mode === "floor" && focus === 0));
+  rc.arms[1].rotation.z = greet ? 2.4 + Math.sin(t * 9) * 0.35 : 0.1; rc.arms[0].rotation.z = -0.1;
+  rc.g.position.y = 0.32 + 0.03 * Math.sin(t * 2);
+  // vacuum: a slow figure-eight over the entrance carpet
+  const a = t * 0.25, vx = 1.6 * Math.sin(a), vz = L.HD - 3.0 + 1.6 * Math.sin(a * 2) * 0.8;
+  const nx = 1.6 * Math.cos(a), nz = 1.6 * 0.8 * 2 * Math.cos(a * 2);
+  L.vac.position.set(vx, 0.01, vz); L.vac.rotation.y = Math.atan2(nx, nz); L.vl.visible = Math.sin(t * 5) > 0;
+  // bartender shakes for 2.5 s, then rests; DJ bobs to the beat
+  const bar = R.bar; bob(bar, 1.3);
+  const shake = t % 6 < 2.5;
+  bar.arms[1].rotation.x = shake ? -1.6 + Math.sin(t * 22) * 0.35 : -0.6; bar.arms[0].rotation.x = shake ? -1.2 + Math.sin(t * 22 + 1) * 0.2 : 0;
+  const dj = R.dj; bob(dj, 2.1);
+  const beat = Math.abs(Math.sin(t * Math.PI * 2.1));
+  dj.g.position.y = R.Y + 0.38 + 0.04 * beat; dj.head.rotation.x = 0.15 * beat;
+  dj.arms[0].rotation.x = -1.0 + 0.15 * Math.sin(t * 6); dj.arms[1].rotation.x = -1.0 + 0.2 * Math.sin(t * 4.2 + 1);
+  R.deckFace.material.color.setHSL((t * 0.15) % 1, 0.9, 0.06 + 0.1 * beat);
+  const lamps = env.lamps ?? 1;
+  for (const s of R.stage) {
+    s.p.rotation.set(0.6 * Math.sin(t * 0.9 + s.s), 0, 0.5 * Math.cos(t * 0.7 + s.s * 2));
+    s.cone.material.color.setHSL((t * 0.1 + (s.s > 0 ? 0.5 : 0)) % 1, 0.9, 0.6); s.cone.material.opacity = 0.55 * lamps;
+  }
+  R.sign.material.opacity = 0.85 + 0.15 * (Math.sin(t * 13) > -0.9 ? 1 : 0);
+  for (const f of R.floats) {
+    f.f.position.x = f.x + Math.sin(t * 0.13 + f.k * 2) * 1.2; f.f.position.z = R.poolZ + f.z + Math.sin(t * 0.17 + f.k) * 0.6;
+    f.f.position.y = R.Y + 0.06 + Math.sin(t * 1.4 + f.k) * 0.02; f.f.rotation.z = t * 0.1 + f.k;
+  }
+}
+
 const FW_HUES = [0xffd28a, 0x6fd3ff, 0xff6fa8, 0x3ddc84, 0xa294ff, 0xffffff];
 function fireworkBurst(cx, cy, cz, hex) {
   const f = extras.fw, c = new THREE.Color(hex), n = 150;
@@ -3456,6 +3620,7 @@ renderer.setAnimationLoop(() => {
   updateSecurity(t);
   updateTeams(t);
   updateExtras(t, Math.min(0.05, t - (updateExtras.last ?? t))); updateExtras.last = t;
+  updateRobots(t, Math.min(0.05, t - (updateRobots.last ?? t))); updateRobots.last = t;
   updateLinks();
   controls.update();
   updateGarage(t, Math.min(0.05, t - (updateGarage.last ?? t))); updateGarage.last = t;

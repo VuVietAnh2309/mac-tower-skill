@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Robots: lobby receptionist with greeting bubble, robot vacuum; rooftop SKY BAR (robot bartender), DJ booth with stage lights, pool floats
 - Glass lift on the front facade; snow weather; shooting stars; rainbow after rain
 - B1: service lift with a mechanic, EV chargers with live charge screens
 - Plaza: musical fountain, food trucks + bistro corner, gold sculpture; helipad next door with a landing cycle
