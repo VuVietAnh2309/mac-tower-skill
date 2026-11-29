@@ -189,7 +189,7 @@ function radialTexture(inner, outer) {
 const city = { cars: [], blinkers: [], water: null, winMats: [], lampMats: [], doors: [] };
 let seedC = 11;
 const rndC = () => ((seedC = (seedC * 16807) % 2147483647) / 2147483647);
-const LOT = Math.ceil(Math.max(SW, SD) + 16);     // the tower's own block (plaza included)
+const LOT = Math.ceil(Math.max(SW, SD) + 26);     // the tower's own block: ~11 units of plaza round the podium (fountain, food trucks)
 const ROAD = 8, PITCH = LOT + ROAD, N = 3;         // 7 x 7 blocks
 const KC = 1, XC = (KC + 0.5) * PITCH;             // this north-south street is a canal instead
 const Y0 = -1;                                     // street level
@@ -350,7 +350,7 @@ const Y0 = -1;                                     // street level
   trunk.castShadow = crown.castShadow = true;
   scene.add(planter, trunk, crown);
 
-  const fz = (SD + 5) / 2 + 7.2;
+  const fz = (SD + 5) / 2 + 6.4;
   const basin = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.8, 0.5, 32), new THREE.MeshStandardMaterial({ color: 0x2c3a55, roughness: 0.6 }));
   basin.position.set(0, Y0 + 0.5, fz); scene.add(basin);
   const water = new THREE.Mesh(new THREE.CircleGeometry(2.35, 32), new THREE.MeshStandardMaterial({ color: 0x1a5f8a, emissive: 0x2a9fd6, emissiveIntensity: 0.6, roughness: 0.1, metalness: 0.3 }));
@@ -2609,7 +2609,7 @@ const commuter = (() => {
   const rampPts = (from, to) => Array.from({ length: 13 }, (_, k) => { const z = from + (to - from) * k / 12; return V(rx, rampY(z), z); });
   // legs: { pts, rev, speed, where: "out" | "in", fade: "in" | "out" }
   const arriveLegs = [
-    { pts: curve([V(ex, PY, 21), V(ex, PY, 10), V(ex, PY, 3.4), V(ex, PY - 1.4, -0.5), V(ex, PY - 3.2, -3.4)]), speed: 5, fadeIn: true, hideAtEnd: true },
+    { pts: curve([V(ex, PY, LOT / 2 + 1.5), V(ex, PY, 10), V(ex, PY, 3.4), V(ex, PY - 1.4, -0.5), V(ex, PY - 3.2, -3.4)]), speed: 5, fadeIn: true, hideAtEnd: true },
     { pts: rampPts(rampTopZ + 0.2, rampBotZ - 0.2), speed: 3.2, pause: 1.2 },
     { pts: curve([V(rx, GY, rampBotZ - 0.2), V(rx - 0.8, GY, aisle - 0.3), V(rx - 3, GY, aisle), V(bay.x - 3.2, GY, aisle - 0.2)]), speed: 3.6 },
     { pts: curve([V(bay.x - 3.2, GY, aisle - 0.2), V(bay.x - 0.9, GY, aisle + 1.0), V(bay.x, GY, aisle + 2.8), V(bay.x, GY, bay.z)], 40), speed: 1.4, rev: true },
@@ -2617,7 +2617,7 @@ const commuter = (() => {
   const leaveLegs = [
     { pts: curve([V(bay.x, GY, bay.z), V(bay.x, GY, aisle + 1.6), V(bay.x + 1.6, GY, aisle), V(rx - 3, GY, aisle), V(rx - 0.4, GY, aisle - 1.2), V(rx, GY, rampBotZ - 0.2)]), speed: 3.2 },
     { pts: rampPts(rampBotZ - 0.2, rampTopZ + 0.2), speed: 3.2, hideAtEnd: true },
-    { pts: curve([V(ex, PY - 3.2, -3.4), V(ex, PY - 1.4, -0.5), V(ex, PY, 3.4), V(ex, PY, 10), V(ex, PY, 21)]), speed: 5, fadeOut: true },
+    { pts: curve([V(ex, PY - 3.2, -3.4), V(ex, PY - 1.4, -0.5), V(ex, PY, 3.4), V(ex, PY, 10), V(ex, PY, LOT / 2 + 1.5)]), speed: 5, fadeOut: true },
   ];
   const info = { title: T.car, lines: [`Xe riêng của ${OWNER_CAP} · 1250 mã lực`, "Đang đỗ ở B04"], tags: ["Hầm B1", "xe chủ", "cánh gió"] };
   const car = makeSupercar({ paint: 0x0d0f14, finish: "gloss", wing: true, L: 4.8, caliper: 0xe2bd78, rim: 0xc9a45c, roofK: 0.98 });
@@ -2995,7 +2995,7 @@ const extras = { fins: [], fw: null };
 }
 // ---------- plaza life: musical fountain, food trucks with a bistro corner, gold sculpture; helipad next door ----------
 {
-  const fz = (SD + 5) / 2 + 7.2, FY = Y0 + 0.72;
+  const fz = (SD + 5) / 2 + 6.4, FY = Y0 + 0.72;
   // musical fountain: 12 ring jets + a tall centre jet, coloured LED ring under the water, choreographed in updateExtras
   city.water.jet.visible = false;
   const jetGeo = new THREE.CylinderGeometry(0.09, 0.05, 1, 10, 1, true); jetGeo.translate(0, 0.5, 0);
@@ -3041,12 +3041,13 @@ const extras = { fins: [], fw: null };
     sg.rotation.x = -0.12;
     return g;
   };
-  const tx = -(SW + 5) / 2 - 0.2;
-  truck(tx, fz - 2.6, Math.PI / 2 - 0.25, 0xf3efe6, "BÁNH MÌ", "Agent Kitchen · 24/7", "#d94b3a", "#ffffff");
-  truck(tx + 1.6, fz + 3.4, Math.PI / 2 + 0.35, 0x2f6f8f, "CÀ PHÊ", "cold brew · bạc xỉu", "#f2c14e", "#1b2433");
+  // parked along the west edge of the plaza (inside the kerb), serving hatches facing the tower
+  const tx = -LOT / 2 + 2.1;
+  truck(tx, 4.6, Math.PI / 2, 0xf3efe6, "BÁNH MÌ", "Agent Kitchen · 24/7", "#d94b3a", "#ffffff");
+  truck(tx, 12.4, Math.PI / 2, 0x2f6f8f, "CÀ PHÊ", "cold brew · bạc xỉu", "#f2c14e", "#1b2433");
   // bistro tables with parasols between the trucks and the fountain
   const tableM = new THREE.MeshStandardMaterial({ color: 0xd9d2c4, roughness: 0.5 }), poleM = new THREE.MeshStandardMaterial({ color: 0x9fb2cc, metalness: 0.8 });
-  for (const [x, z, c] of [[tx + 4.2, fz - 0.8, 0xd94b3a], [tx + 4.6, fz + 2.0, 0xf2c14e]]) {
+  for (const [x, z, c] of [[tx + 4.3, 7.6, 0xd94b3a], [tx + 4.3, 15.4, 0xf2c14e], [tx + 4.3, 0.2, 0xd94b3a]]) {
     const t = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.05, 20), tableM); t.position.set(x, Y0 + 1.0, z); scene.add(t);
     const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.75, 8), poleM); leg.position.set(x, Y0 + 0.62, z); scene.add(leg);
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.2, 8), poleM); pole.position.set(x, Y0 + 1.36, z); scene.add(pole);
@@ -3054,7 +3055,7 @@ const extras = { fins: [], fw: null };
     for (const a of [0, 2.1, 4.2]) { const ch = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.5, 0.36), new THREE.MeshStandardMaterial({ color: 0x3a4a62 })); ch.position.set(x + Math.cos(a) * 0.75, Y0 + 0.5, z + Math.sin(a) * 0.75); scene.add(ch); }
   }
   // festoon string lights zig-zagging over the bistro corner
-  const bulbs = [], A = new THREE.Vector3(tx - 0.2, Y0 + 3.4, fz - 4.4), Bp = new THREE.Vector3(tx + 2.0, Y0 + 3.4, fz + 5.4), Cp = new THREE.Vector3(tx + 6.0, Y0 + 3.0, fz + 0.5);
+  const bulbs = [], A = new THREE.Vector3(tx + 1.4, Y0 + 3.6, -1.6), Bp = new THREE.Vector3(tx + 1.4, Y0 + 3.6, 17.2), Cp = new THREE.Vector3(tx + 5.2, Y0 + 3.2, 7.8);
   const sag = (p, q, n) => { const pts = []; for (let k = 0; k <= n; k++) { const v = p.clone().lerp(q, k / n); v.y -= Math.sin(Math.PI * k / n) * 0.6; pts.push(v); } return pts; };
   const strands = [sag(A, Cp, 14), sag(Cp, Bp, 14)];
   for (const pts of strands) { scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x3a3226 }))); bulbs.push(...pts); }
