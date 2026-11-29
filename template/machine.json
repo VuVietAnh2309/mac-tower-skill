@@ -1,0 +1,359 @@
+{
+ "generated": "demo",
+ "anonymised": false,
+ "tower": {
+  "owner": "ANHVU",
+  "ownerTitle": "Chief Architect",
+  "root": "~/Documents",
+  "car": "Mac One"
+ },
+ "guide": {
+  "name": "00_Machine_Guide",
+  "files": [
+   "README.md",
+   "AGENTS.md",
+   "INVENTORY.md",
+   "scripts/",
+   "logs/"
+  ]
+ },
+ "services": [
+  {
+   "name": "apps.server",
+   "kind": "agent",
+   "target": "Apps"
+  },
+  {
+   "name": "backup-cloud",
+   "kind": "agent",
+   "target": "00_Machine_Guide"
+  },
+  {
+   "name": "postgresql",
+   "kind": "db",
+   "target": null
+  }
+ ],
+ "backup": {
+  "remote": "Google Drive",
+  "schedule": "Chủ nhật 21:00",
+  "excluded": [
+   "Github",
+   "Work"
+  ],
+  "last": {
+   "at": "2026-11-28 21:30",
+   "ok": true
+  }
+ },
+ "groups": [
+  {
+   "id": "00_Inbox",
+   "name": "00_Inbox",
+   "category": "inbox",
+   "kb": 189440,
+   "size": "~185 MB",
+   "backup": true,
+   "locked": false,
+   "launchd": false,
+   "children": [],
+   "hidden_children": false,
+   "repos": 0,
+   "venvs": 0
+  },
+  {
+   "id": "Research",
+   "name": "Research",
+   "category": "research",
+   "kb": 2143232,
+   "size": "~2.0 GB",
+   "backup": true,
+   "locked": true,
+   "launchd": false,
+   "children": [
+    {
+     "name": "Papers",
+     "kb": 159744,
+     "size": "~156 MB",
+     "repos": 0,
+     "repo_names": [],
+     "github": false,
+     "venv": true
+    },
+    {
+     "name": "datasets",
+     "kb": 563200,
+     "size": "~550 MB",
+     "repos": 1,
+     "repo_names": [],
+     "github": true,
+     "venv": false
+    },
+    {
+     "name": "figures",
+     "kb": 533504,
+     "size": "~521 MB",
+     "repos": 0,
+     "repo_names": [],
+     "github": false,
+     "venv": true
+    },
+    {
+     "name": "baselines",
+     "kb": 440320,
+     "size": "~430 MB",
+     "repos": 1,
+     "repo_names": [],
+     "github": true,
+     "venv": true
+    },
+    {
+     "name": "notes",
+     "kb": 446464,
+     "size": "~436 MB",
+     "repos": 0,
+     "repo_names": [],
+     "github": false,
+     "venv": false
+    }
+   ],
+   "hidden_children": false,
+   "repos": 2,
+   "venvs": 3
+  },
+  {
+   "id": "Study",
+   "name": "Study",
+   "category": "study",
+   "kb": 2240512,
+   "size": "~2.1 GB",
+   "backup": true,
+   "locked": true,
+   "launchd": false,
+   "children": [
+    {
+     "name": "Course_ML",
+     "kb": 1987584,
+     "size": "~1.9 GB",
+     "repos": 0,
+     "repo_names": [],
+     "github": false,
+     "venv": false
+    },
+    {
+     "name": "Course_CV",
+     "kb": 199680,
+     "size": "~195 MB",
+     "repos": 0,
+     "repo_names": [],
+     "github": false,
+     "venv": false
+    },
+    {
+     "name": "Thesis",
+     "kb": 53248,
+     "size": "~52 MB",
+     "repos": 0,
+     "repo_names": [],
+     "github": false,
+     "venv": true
+    }
+   ],
+   "hidden_children": false,
+   "repos": 0,
+   "venvs": 1
+  },
+  {
+   "id": "Github",
+   "name": "Github",
+   "category": "code",
+   "kb": 3607552,
+   "size": "~3.4 GB",
+   "backup": false,
+   "locked": true,
+   "launchd": false,
+   "children": [
+    {
+     "name": "tower-demo",
+     "kb": 902144,
+     "size": "~881 MB",
+     "repos": 1,
+     "repo_names": [
+      "tower-demo"
+     ],
+     "github": true,
+     "venv": false
+    },
+    {
+     "name": "dotfiles",
+     "kb": 568320,
+     "size": "~555 MB",
+     "repos": 1,
+     "repo_names": [
+      "dotfiles"
+     ],
+     "github": true,
+     "venv": false
+    },
+    {
+     "name": "api-starter",
+     "kb": 716800,
+     "size": "~700 MB",
+     "repos": 0,
+     "repo_names": [],
+     "github": false,
+     "venv": false
+    },
+    {
+     "name": "data-tools",
+     "kb": 671744,
+     "size": "~656 MB",
+     "repos": 1,
+     "repo_names": [
+      "data-tools"
+     ],
+     "github": true,
+     "venv": true
+    },
+    {
+     "name": "blog",
+     "kb": 748544,
+     "size": "~731 MB",
+     "repos": 0,
+     "repo_names": [],
+     "github": false,
+     "venv": false
+    }
+   ],
+   "hidden_children": false,
+   "repos": 3,
+   "venvs": 1
+  },
+  {
+   "id": "Apps",
+   "name": "Apps",
+   "category": "code",
+   "kb": 3035136,
+   "size": "~2.9 GB",
+   "backup": true,
+   "locked": false,
+   "launchd": true,
+   "children": [
+    {
+     "name": "mobile-app",
+     "kb": 1566720,
+     "size": "~1.5 GB",
+     "repos": 2,
+     "repo_names": [
+      "mobile-app"
+     ],
+     "github": true,
+     "venv": false
+    },
+    {
+     "name": "dashboard",
+     "kb": 1468416,
+     "size": "~1.4 GB",
+     "repos": 2,
+     "repo_names": [
+      "dashboard"
+     ],
+     "github": true,
+     "venv": false
+    }
+   ],
+   "hidden_children": false,
+   "repos": 4,
+   "venvs": 0
+  },
+  {
+   "id": "Side_projects",
+   "name": "Side_projects",
+   "category": "side",
+   "kb": 1977344,
+   "size": "~1.9 GB",
+   "backup": true,
+   "locked": true,
+   "launchd": false,
+   "children": [
+    {
+     "name": "Studio",
+     "kb": 262144,
+     "size": "~256 MB",
+     "repos": 1,
+     "repo_names": [],
+     "github": true,
+     "venv": true
+    },
+    {
+     "name": "Client_A",
+     "kb": 949248,
+     "size": "~927 MB",
+     "repos": 2,
+     "repo_names": [],
+     "github": true,
+     "venv": false
+    },
+    {
+     "name": "Hackathon",
+     "kb": 765952,
+     "size": "~748 MB",
+     "repos": 1,
+     "repo_names": [],
+     "github": true,
+     "venv": false
+    }
+   ],
+   "hidden_children": false,
+   "repos": 4,
+   "venvs": 1
+  },
+  {
+   "id": "Work",
+   "name": "Work",
+   "category": "work",
+   "kb": 58368,
+   "size": "~57 MB",
+   "backup": false,
+   "locked": false,
+   "launchd": false,
+   "children": [],
+   "hidden_children": true,
+   "repos": 0,
+   "venvs": 0
+  },
+  {
+   "id": "Personal",
+   "name": "Personal",
+   "category": "personal",
+   "kb": 81920,
+   "size": "~80 MB",
+   "backup": true,
+   "locked": false,
+   "launchd": false,
+   "children": [],
+   "hidden_children": true,
+   "repos": 0,
+   "venvs": 0
+  },
+  {
+   "id": "_Archive",
+   "name": "_Archive",
+   "category": "archive",
+   "kb": 288768,
+   "size": "~282 MB",
+   "backup": true,
+   "locked": false,
+   "launchd": false,
+   "children": [],
+   "hidden_children": true,
+   "repos": 0,
+   "venvs": 0
+  }
+ ],
+ "totals": {
+  "repos": 13,
+  "venvs": 6,
+  "kb": 13622272
+ }
+}

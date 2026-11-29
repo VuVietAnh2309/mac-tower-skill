@@ -1,0 +1,5 @@
+template/media/
+template/machine-full.json
+*.local.*
+.DS_Store
+__pycache__/
