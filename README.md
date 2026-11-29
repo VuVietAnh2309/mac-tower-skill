@@ -43,7 +43,7 @@ Click the tower (or press **Space**) to open it — the facade fades and the sto
 | Floor | Shows | Fit-out |
 |---|---|---|
 | **Roof** | backup health | crown ring + light beam: 🟢 ok · 🟠 stale · 🔴 failed |
-| **4** | git repos & venvs | security floor — laser perimeter, CCTV, key vault, the owner's command office |
+| **4** | git repos & venvs | security floor — laser perimeter, CCTV, key vault, the owner's command office with trophy cabinet, mini bar and motorised curtains |
 | **3** | sub-folders | mind-map whiteboard of your folders, brainstorm tables, filing cabinets |
 | **2** | top-level folders | bench desks, a live kanban fed by the agents' tasks, coffee corner |
 | **1** | background services | server racks with blinking LEDs, NOC video wall, meeting room |
@@ -59,7 +59,8 @@ Block size = folder size, colour = category, white pin = repo on GitHub, red cap
 <br>
 
 - Day / dusk / night sky, rain, bloom, reflections, auto-rotate
-- Skyline life: LED facade fins with a rising colour wave, a patrol helicopter with a searchlight, an elevated monorail with a station, fireworks after dark (<kbd>F</kbd>)
+- Skyline life: LED facade fins with a rising colour wave, a patrol helicopter that lands on a helipad next door, an elevated monorail with a station, fireworks after dark (<kbd>F</kbd>)
+- Plaza: a musical fountain with four choreographed patterns, food trucks with a bistro corner under string lights, a turning gold sculpture
 - Animated agents with roles per floor (backup, audit, tidy, index, git…) and seated colleagues typing
 - Search any folder with <kbd>⌘K</kbd>, lift bar to jump floors, inspector panel with sizes and backup status
 - Backup / GitHub link lines between floors and the beacons on the roof

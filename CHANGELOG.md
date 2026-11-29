@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Plaza: musical fountain, food trucks + bistro corner, gold sculpture; helipad next door with a landing cycle
+- Owner office: trophy cabinet, mini bar, motorised velvet curtains
 - Skyline: LED facade fins, patrol helicopter with searchlight, elevated monorail with station, night fireworks (F)
 
 ## v1.1.0 — 2026-11-29
