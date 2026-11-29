@@ -883,7 +883,7 @@ const syncing = (() => { const d = new Date(); return d.getDay() === 0 && d.getH
 
 const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } },
   set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
-const SKY_MODES = ["auto", "day", "dusk", "night"], WX_MODES = ["auto", "clear", "mist", "rain"];
+const SKY_MODES = ["auto", "day", "dusk", "night"], WX_MODES = ["auto", "clear", "mist", "rain", "snow"];
 let skyMode = qs.get("sky") ?? store.get("tower.sky") ?? "auto";
 let wxMode = qs.get("weather") ?? store.get("tower.wx") ?? "auto";
 if (!SKY_MODES.includes(skyMode)) skyMode = "auto";
@@ -910,6 +910,26 @@ const rain = (() => {
   const l = new THREE.LineSegments(g, m); l.frustumCulled = false; l.visible = false; scene.add(l);
   return l;
 })();
+
+// snow: soft flakes drifting down round the camera target, swaying in the vertex shader
+const snow = (() => {
+  const n = 5000, pos = new Float32Array(n * 3), seed = new Float32Array(n);
+  for (let i = 0; i < n; i++) { pos.set([(Math.random() - 0.5) * 160, Math.random() * 90, (Math.random() - 0.5) * 160], i * 3); seed[i] = Math.random() * 6.28; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("seed", new THREE.BufferAttribute(seed, 1));
+  const m = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, fog: false,
+    uniforms: { time: { value: 0 }, amount: { value: 0 }, center: { value: new THREE.Vector3() } },
+    vertexShader: `attribute float seed; uniform float time; uniform vec3 center;
+      void main(){ vec3 p = position; p.y = mod(position.y - time * (2.2 + seed * 0.25), 90.0) - 1.0;
+        p.x += center.x + sin(time * 0.7 + seed * 3.0) * 1.2; p.z += center.z + cos(time * 0.5 + seed * 2.0) * 1.2;
+        vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_PointSize = clamp(260.0 / -mv.z, 1.5, 7.0); gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `uniform float amount; void main(){ float d = length(gl_PointCoord - 0.5); if (d > 0.5) discard; gl_FragColor = vec4(0.95, 0.97, 1.0, amount * (1.0 - d * 1.6)); }`,
+  });
+  const pts = new THREE.Points(g, m); pts.frustumCulled = false; pts.visible = false; scene.add(pts);
+  return pts;
+})();
+const SNOW_C = new THREE.Color(0xc9d4e2);
 
 // Google Drive: a cloud above the Drive antenna, packets rising into it
 const driveCloud = new THREE.Group(); scene.add(driveCloud);
@@ -956,7 +976,7 @@ function stream(mesh, from, to, t, { rate, shown, bend, fail = false }) {
 // put backup health on the Drive antenna's card
 drive.userData.info.lines.push(last ? `Lần gần nhất: ${last.at} · ${last.ok ? "thành công" : "LỖI"}` : "Chưa có log backup");
 
-let env = presetAt(nowHour()), envTarget = env, flash = 0, nextFlash = 4, wxAmt = { mist: 0, rain: 0 };
+let env = presetAt(nowHour()), envTarget = env, flash = 0, nextFlash = 4, wxAmt = { mist: 0, rain: 0, snow: 0 };
 const skyNow = () => skyMode === "auto" ? (h => h < 6 || h >= 19.6 ? "night" : h < 7.6 ? "dawn" : h < 16.6 ? "day" : "dusk")(nowHour()) : skyMode;
 const wxNow = () => wxMode === "auto" ? autoWeather : wxMode;
 function retarget() { envTarget = skyMode === "auto" ? presetAt(nowHour()) : PRESETS[skyMode]; }
@@ -965,7 +985,7 @@ setInterval(retarget, 60000);
 const grey = C(0x2a3442), mistC = C(0x8593a6);
 const CANAL_DAY = new THREE.Color(0x3f8fb0), CANAL_NIGHT = new THREE.Color(0x061322), CANAL_DAY_EM = new THREE.Color(0x1d5f7a), CANAL_NIGHT_EM = new THREE.Color(0x0a2340);
 function applyEnv(e, t) {
-  const rainK = wxAmt.rain, mistK = Math.max(wxAmt.mist, rainK * 0.8);
+  const rainK = wxAmt.rain, snowK = wxAmt.snow, mistK = Math.max(wxAmt.mist, rainK * 0.8, snowK * 0.6);
   const u = city.sky.material.uniforms;
   u.top.value.copy(e.top).lerp(grey, rainK * 0.7);
   u.mid.value.copy(e.mid).lerp(mistC, mistK * 0.45).lerp(grey, rainK * 0.5);
@@ -982,7 +1002,8 @@ function applyEnv(e, t) {
   for (const m of city.winMats) { m.emissiveIntensity = e.win; m.color.copy(e.bldg); }
   city.asphalt.color.copy(e.asph).lerp(C(0x05080d), rainK * 0.4);
   city.asphalt.roughness = 0.95 - 0.6 * rainK;                    // wet streets shine
-  city.curb.color.copy(e.curb);
+  city.curb.color.copy(e.curb).lerp(SNOW_C, snowK * 0.75);
+  city.asphalt.color.lerp(SNOW_C, snowK * 0.45);
   city.heads.color.setRGB(1, 0.85, 0.63).multiplyScalar(0.25 + 0.75 * e.lamps);
   city.pools.opacity = e.lamps;
   for (const m of city.lampMats) m.opacity = 0.25 + 0.75 * e.lamps;
@@ -999,6 +1020,7 @@ function applyEnv(e, t) {
   city.sun.material.color.copy(e.sunC);
   rain.material.uniforms.amount.value = rainK;
   rain.visible = rainK > 0.01;
+  snow.material.uniforms.amount.value = snowK; snow.visible = snowK > 0.01;
 }
 
 const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3();
@@ -1009,6 +1031,8 @@ function updateEnv(t) {
   const w = wxNow();
   wxAmt.rain += ((w === "rain" ? 1 : 0) - wxAmt.rain) * 0.03;
   wxAmt.mist += ((w === "mist" ? 1 : 0) - wxAmt.mist) * 0.03;
+  wxAmt.snow += ((w === "snow" ? 1 : 0) - wxAmt.snow) * 0.02;
+  snow.material.uniforms.time.value = t; snow.material.uniforms.center.value.copy(controls.target);
   // lightning only in a real storm
   if (wxAmt.rain > 0.5 && t > nextFlash) { flash = 1; nextFlash = t + 6 + Math.random() * 9; }
   flash = Math.max(0, flash - dt * 6) * (Math.random() < 0.2 ? 0.4 : 1);
@@ -1036,7 +1060,7 @@ function updateEnv(t) {
 // header chips + toolbar buttons
 const SKY_LABEL = { auto: "Tự động", day: "Ngày", dusk: "Hoàng hôn", night: "Đêm" };
 const PHASE_LABEL = { night: "Đêm", dawn: "Bình minh", day: "Ngày", dusk: "Hoàng hôn" };
-const WX_LABEL = { auto: "Theo backup", clear: "Quang", mist: "Sương mù", rain: "Mưa" };
+const WX_LABEL = { auto: "Theo backup", clear: "Quang", mist: "Sương mù", rain: "Mưa", snow: "Tuyết" };
 const fmtDay = at => at ? `${at.slice(8, 10)}/${at.slice(5, 7)} ${at.slice(11, 16)}` : "";
 const HEALTH = {
   ok: ["ok", `Backup ổn · ${fmtDay(last?.at).slice(0, 5)}`],
@@ -2405,7 +2429,7 @@ function updateTeams(t) {
 // LED head/tail lights, optional rear wing. Two parking rows, three LED turntables, an exit ramp, live wall screen.
 const GW = SW + 5, GD = SD + 5, GY = Y0 - 6.0, GCEIL = Y0 - 0.12, GH = GCEIL - GY;   // floor / ceiling of the vault
 const garage = new THREE.Group(); garage.position.y = GY; scene.add(garage);
-const garageHits = [], garageCars = [], turntables = [], garageEntry = [];
+const garageHits = [], garageCars = [], turntables = [], garageEntry = [], evChargers = [], garageLift = {};
 let garageFreeBay = null;                                        // B04 is kept for the resident car
 const carEnv = (() => { const pm = new THREE.PMREMGenerator(renderer); const t = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); return t; })();
 const CAR_MODELS = [
@@ -2531,7 +2555,59 @@ function makeSupercar({ paint, finish = "gloss", wing = false, roofK = 1, L = 4.
     }
   }
   // three LED turntables down the middle, hero car in the centre under a spotlight
-  for (const [x, r, hero] of [[-10.2, 2.7, false], [-2.6, 3.2, true], [5.0, 2.7, false]]) {
+  // west bay: a two-post service lift raising a car, a mechanic underneath, tool cart and hazard floor
+  {
+    const lx = -10.2, svc = new THREE.Group(); svc.position.set(lx, 0, 0); g.add(svc);
+    const yellow = std(0xffc21a, { roughness: 0.5 }), steel = std(0x8a9099, { metalness: 0.9, roughness: 0.3 });
+    const put = (geo, m, x, y, z, parent = svc) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; parent.add(o); return o; };
+    const hz = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 6.4), new THREE.MeshBasicMaterial({ map: (() => {
+      const c = document.createElement("canvas"); c.width = c.height = 256; const x = c.getContext("2d");
+      x.fillStyle = "#1a1d24"; x.fillRect(0, 0, 256, 256);
+      for (let k = -256; k < 512; k += 32) { x.fillStyle = "#ffc21a"; x.beginPath(); x.moveTo(k, 0); x.lineTo(k + 16, 0); x.lineTo(k + 16 - 256, 256); x.lineTo(k - 256, 256); x.fill(); }
+      x.fillStyle = "#1a1d24"; x.fillRect(14, 14, 228, 228);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })() }));
+    hz.rotation.x = -Math.PI / 2; hz.position.y = 0.012; svc.add(hz);
+    for (const sx of [-1.45, 1.45]) {
+      put(new THREE.BoxGeometry(0.34, GH - 0.4, 0.34), yellow, sx, (GH - 0.4) / 2, 0);
+      put(new THREE.BoxGeometry(0.6, 0.06, 0.6), steel, sx, 0.03, 0);
+    }
+    put(new THREE.BoxGeometry(3.24, 0.18, 0.3), yellow, 0, GH - 0.45, 0);
+    const lift = new THREE.Group(); svc.add(lift);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const arm = put(new THREE.BoxGeometry(0.9, 0.08, 0.14), steel, sx * 0.95, 0.0, sz * 1.2, lift); arm.rotation.y = sz * sx * 0.35; }
+    for (const sx of [-1.45, 1.45]) put(new THREE.BoxGeometry(0.42, 0.3, 0.42), yellow, sx, 0, 0, lift);
+    const panel = put(new THREE.BoxGeometry(0.3, 0.5, 0.2), std(0x22252b), 1.9, 1.2, 0.3);
+    const led = put(new THREE.PlaneGeometry(0.16, 0.08), new THREE.MeshBasicMaterial({ color: 0x3ddc84 }), 2.051, 1.32, 0.3); led.rotation.y = Math.PI / 2;
+    // tool cart
+    put(new THREE.BoxGeometry(0.9, 0.85, 0.5), std(0xd81e2c, { roughness: 0.4 }), -2.3, 0.55, 2.2);
+    for (let k = 0; k < 4; k++) put(new THREE.BoxGeometry(0.86, 0.02, 0.02), steel, -2.3, 0.3 + k * 0.17, 2.46);
+    for (const [x, z] of [[-2.65, 2.0], [-1.95, 2.0], [-2.65, 2.4], [-1.95, 2.4]]) put(new THREE.CylinderGeometry(0.05, 0.05, 0.08, 8), std(0x111111), x, 0.05, z);
+    put(new THREE.BoxGeometry(0.5, 0.06, 0.12), steel, -2.3, 1.01, 2.15).rotation.y = 0.4;           // a wrench on top
+    // mechanic in overalls under the car, arms up
+    const mech = makeWalker(0x2f6f8f, { agent: true }); mech.g.position.set(0.3, 0, 0.6); mech.g.rotation.y = Math.PI * 0.85; svc.add(mech.g);
+    mech.body.userData.info = { title: "Thợ máy agent", lines: ["Bảo dưỡng định kỳ xe trên cầu nâng", "Thay lốp · kiểm tra phanh · cập nhật firmware"], tags: ["Hầm B1", "bảo dưỡng"] };
+    garageLift.svc = svc; garageLift.lift = lift; garageLift.led = led; garageLift.mech = mech;
+    garageCars.push({ model: CAR_MODELS[ci++ % CAR_MODELS.length], parent: lift, x: 0, z: 0, ry: 0, y: 0.06, bay: "Cầu nâng · bảo dưỡng" });
+  }
+  // EV chargers on the back wall behind row A: pedestal, live charge screen, glowing cable to each car
+  {
+    const steel = std(0xdfe4ea, { metalness: 0.5, roughness: 0.35 }), dark = std(0x15181f);
+    for (let k = 0; k < nRow; k++) {
+      const x = -hw + 2 + k * step + step / 2 + 0.9, z = -hd + 0.35;
+      const ped = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.5, 0.3), steel); ped.position.set(x, 0.75, z); g.add(ped);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.08, 0.34), dark); cap.position.set(x, 1.52, z); g.add(cap);
+      const c = document.createElement("canvas"); c.width = 128; c.height = 96;
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+      const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.27), new THREE.MeshBasicMaterial({ map: tex })); scr.position.set(x, 1.15, z + 0.155); g.add(scr);
+      const ringM = new THREE.MeshBasicMaterial({ color: 0x3ddc84 });
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.02, 8, 24), ringM); ring.position.set(x, 0.72, z + 0.16); g.add(ring);
+      const carZ = -(hd - 3.4) - 2.0;
+      const pts = [new THREE.Vector3(x, 0.72, z + 0.18), new THREE.Vector3(x, 0.15, z + 0.6), new THREE.Vector3(x - 0.5, 0.1, carZ - 0.4), new THREE.Vector3(x - 0.75, 0.62, carZ + 0.1)];
+      const cable = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.03, 6), new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0x3ddc84, emissiveIntensity: 0.25 }));
+      g.add(cable); ring.userData.dyn = cable.userData.dyn = true;
+      evChargers.push({ c, tex, ringM, cable, pct: 20 + ((k * 37) % 70), rate: 0.6 + (k % 3) * 0.35, last: -9 });
+    }
+  }
+  for (const [x, r, hero] of [[-2.6, 3.2, true], [5.0, 2.7, false]]) {
     const tg = new THREE.Group(); tg.position.set(x, 0, 0); g.add(tg);
     const base = new THREE.Mesh(new THREE.CylinderGeometry(r, r + 0.1, 0.16, 48), std(0x101216, { metalness: 0.8, roughness: 0.25, envMap: carEnv })); base.position.y = 0.08; base.receiveShadow = true; tg.add(base);
     const ring = new THREE.Mesh(new THREE.TorusGeometry(r + 0.02, 0.035, 8, 64), new THREE.MeshBasicMaterial({ color: hero ? 0xffd28a : 0x4fe3ff })); ring.rotation.x = Math.PI / 2; ring.position.y = 0.16; tg.add(ring);
@@ -2574,7 +2650,7 @@ function makeSupercar({ paint, finish = "gloss", wing = false, roofK = 1, L = 4.
     const [name, paint, colorName, hp, finish] = c.model;
     const car = makeSupercar({ paint, finish, wing: c.wing ?? k % 3 === 1, roofK: 0.95 + (k % 4) * 0.03, L: 4.4 + (hp > 900 ? 0.35 : 0), caliper: calipers[k % calipers.length],
       rim: k % 4 === 0 ? 0xd9dde3 : k % 4 === 2 ? 0xc9a45c : 0x22252b, glow: c.glow });
-    car.position.set(c.x, 0, c.z); car.rotation.y = c.ry; (c.parent ?? g).add(car); c.car = car;
+    car.position.set(c.x, c.y ?? 0, c.z); car.rotation.y = c.ry; (c.parent ?? g).add(car); c.car = car;
     const hit = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.3, 4.9), hitM); hit.position.set(0, 0.65, 0); car.add(hit);
     hit.userData.garage = true; hit.userData.car = c;
     hit.userData.info = { title: name, lines: [`${colorName} · ${hp} mã lực`, `0–100 km/h: ${(3.4 - (hp - 650) / 850 * 1.2).toFixed(1)} s`, `Vị trí: ${c.bay}`], tags: ["Hầm B1", finish === "matte" ? "sơn nhám" : "sơn bóng", c.wing ?? k % 3 === 1 ? "cánh gió" : ""] };
@@ -2707,6 +2783,32 @@ function updateGarage(t, dt) {
   const inG = mode === "garage";
   if (garage.visible !== inG) { garage.visible = inG; camera.layers.set(inG ? 1 : 0); }
   commuter.update(t, dt);
+  if (inG) {
+    // service lift: up 9 s, hold 14 s, down 9 s, rest 8 s; the mechanic works only while it is up
+    const L = garageLift, cyc = t % 40, up = cyc < 9 ? cyc / 9 : cyc < 23 ? 1 : cyc < 32 ? 1 - (cyc - 23) / 9 : 0;
+    L.lift.position.y = 0.25 + up * 1.55;
+    L.led.material.color.setHex(up > 0 && up < 1 ? 0xffb020 : up === 1 ? 0x3ddc84 : 0x4fe3ff);
+    const work = up === 1;
+    L.mech.g.visible = up > 0.6;
+    L.mech.arms[0].rotation.x = work ? -2.7 + Math.sin(t * 6) * 0.15 : 0; L.mech.arms[1].rotation.x = work ? -2.6 + Math.sin(t * 6 + 1.5) * 0.15 : 0;
+    L.mech.head.rotation.x = work ? -0.5 : 0;
+    // chargers: percent climbs, screen redrawn once a second, ring breathes; full cars rest at 100 %
+    for (const ch of evChargers) {
+      const full = ch.pct >= 100;
+      if (!full) ch.pct = Math.min(100, ch.pct + ch.rate * dt);
+      ch.ringM.color.setHex(full ? 0x4fe3ff : 0x3ddc84).multiplyScalar(full ? 1 : 0.55 + 0.45 * Math.sin(t * 3));
+      ch.cable.material.emissiveIntensity = full ? 0.08 : 0.2 + 0.2 * Math.sin(t * 4 - ch.pct * 0.2);
+      if (t - ch.last > 1) {
+        ch.last = t; const x = ch.c.getContext("2d");
+        x.fillStyle = "#07120d"; x.fillRect(0, 0, 128, 96);
+        x.fillStyle = full ? "#4fe3ff" : "#3ddc84"; x.font = "800 34px Inter, system-ui, sans-serif"; x.textAlign = "center"; x.fillText(`${Math.floor(ch.pct)}%`, 64, 44);
+        x.fillStyle = "#1c2a22"; x.fillRect(14, 58, 100, 12); x.fillStyle = full ? "#4fe3ff" : "#3ddc84"; x.fillRect(14, 58, ch.pct, 12);
+        x.fillStyle = "#9fb2cc"; x.font = "600 14px Inter, system-ui, sans-serif"; x.fillText(full ? "ĐẦY" : `${(ch.rate * 180).toFixed(0)} kW`, 64, 90);
+        ch.tex.needsUpdate = true;
+      }
+      if (full && Math.random() < dt * 0.01) ch.pct = 15 + Math.random() * 30;      // someone unplugs and replugs later
+    }
+  }
   for (const tt of turntables) {
     tt.spin.rotation.y += tt.speed * dt;
     tt.ring.material.color.setHSL(tt.hero ? 0.11 : 0.53, 0.9, 0.55 + 0.12 * Math.sin(t * 2 + (tt.hero ? 0 : 1)));
@@ -2726,7 +2828,7 @@ function flyToCar(c) {
   fly(cam, p.clone().setY(GY + 0.6));
 }
 function renderGarage() {
-  H_.innerHTML = head("Hầm B1", "Supercar Vault", `${garageCars.length} siêu xe (mẫu tự thiết kế) · 2 dãy đỗ, 3 bàn xoay. Bấm vào xe để lại gần.`);
+  H_.innerHTML = head("Hầm B1", "Supercar Vault", `${garageCars.length} siêu xe (mẫu tự thiết kế) · 2 dãy đỗ có trạm sạc, 2 bàn xoay, 1 cầu nâng bảo dưỡng. Bấm vào xe để lại gần.`);
   B_.innerHTML = `<div class="list fade-in">${garageCars.map((c, k) => item({ dot: "#" + c.model[1].toString(16).padStart(6, "0"), name: c.model[0],
     sub: `${c.model[2]} · ${c.bay}`, right: `${c.model[3]} hp`, attrs: `data-car="${k}"` })).join("")}</div>`;
   B_.querySelectorAll("[data-car]").forEach(b => (b.onclick = () => { const c = garageCars[+b.dataset.car]; select(c.hit); flyToCar(c); }));
@@ -3101,6 +3203,49 @@ const extras = { fins: [], fw: null };
     extras.pad = { pad, edgeM, sock, land: new THREE.Vector3(pad.position.x, pad.position.y + 0.08 + 0.95 * 0.9, pad.position.z) };
   }
 }
+// ---------- glass panoramic lift on the east face, shooting stars, rainbow after rain ----------
+{
+  // lift: two gold rails up the front (south) facade right of the entrance, a glass capsule stopping at every storey
+  const lx = 9.0, lz = SD / 2 + 1.05, top = FLOORS.length * STORY + 0.4;
+  const lift = new THREE.Group(); scene.add(lift);
+  const gold = new THREE.MeshStandardMaterial({ color: 0xe2bd78, metalness: 1, roughness: 0.3, emissive: 0x3a2808, emissiveIntensity: 0.5 });
+  for (const dx of [-1.05, 1.05]) { const r = new THREE.Mesh(new THREE.BoxGeometry(0.12, top, 0.12), gold); r.position.set(lx + dx, top / 2, lz - 0.75); lift.add(r); }
+  const backM = new THREE.MeshStandardMaterial({ color: 0x1b2a42, metalness: 0.6, roughness: 0.3 });
+  const back = new THREE.Mesh(new THREE.BoxGeometry(0.28, top, 0.08), backM); back.position.set(lx, top / 2, lz - 0.95); lift.add(back);
+  const ledM = new THREE.MeshBasicMaterial({ color: 0x6fd3ff });
+  for (const dx of [-0.98, 0.98]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.03, top, 0.03), ledM); l.position.set(lx + dx, top / 2, lz - 0.88); lift.add(l); }
+  const cab = new THREE.Group(); lift.add(cab);
+  const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 2.0, 28, 1, true), new THREE.MeshStandardMaterial({ color: 0x9fd4ff, metalness: 0.4, roughness: 0.05, transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false, emissive: 0x1d3f6a, emissiveIntensity: 0.4 }));
+  glass.position.y = 1.1; cab.add(glass);
+  for (const y of [0.08, 2.12]) { const d = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.92, 0.16, 28), gold); d.position.y = y; cab.add(d); }
+  const glowRing = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.03, 8, 40), new THREE.MeshBasicMaterial({ color: 0xffd28a })); glowRing.rotation.x = Math.PI / 2; glowRing.position.y = 2.0; cab.add(glowRing);
+  const lamp = new THREE.Mesh(new THREE.CircleGeometry(0.7, 24), new THREE.MeshBasicMaterial({ color: 0xffe9c4 })); lamp.rotation.x = Math.PI / 2; lamp.position.y = 1.99; cab.add(lamp);
+  const rider = makeWalker(0x3a5f8a); rider.g.scale.setScalar(1.25); rider.g.position.set(0, 0.16, 0); rider.g.rotation.y = 0.3; cab.add(rider.g);
+  cab.position.set(lx, 0, lz);
+  extras.lift = { lift, cab, stop: 0, dir: 1, wait: 2, y: 0, glowRing };
+
+  // shooting stars: a bright head with a fading tail, every 5–12 s on clear nights
+  const trailTex = (() => {
+    const c = document.createElement("canvas"); c.width = 256; c.height = 8; const g = c.getContext("2d");
+    const gr = g.createLinearGradient(0, 0, 256, 0); gr.addColorStop(0, "rgba(255,255,255,0)"); gr.addColorStop(0.85, "rgba(220,235,255,0.7)"); gr.addColorStop(1, "rgba(255,255,255,1)");
+    g.fillStyle = gr; g.fillRect(0, 0, 256, 8); return new THREE.CanvasTexture(c);
+  })();
+  const shoot = new THREE.Mesh(new THREE.PlaneGeometry(46, 1.3), new THREE.MeshBasicMaterial({ map: trailTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide }));
+  shoot.visible = false; scene.add(shoot);
+  extras.shoot = { m: shoot, next: 4, life: 0, from: new THREE.Vector3(), dir: new THREE.Vector3() };
+
+  // rainbow: a big arc behind the city, shown for a minute when rain clears in daylight
+  const rb = new THREE.Mesh(new THREE.RingGeometry(150, 170, 96, 1, 0, Math.PI), new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide,
+    uniforms: { amount: { value: 0 } },
+    vertexShader: "varying float r; void main(){ r = (length(position.xy) - 150.0) / 20.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: `uniform float amount; varying float r;
+      vec3 hsv(float h){ vec3 k = clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0); return k; }
+      void main(){ float edge = smoothstep(0.0, 0.12, r) * smoothstep(1.0, 0.88, r); gl_FragColor = vec4(hsv(0.78 * (1.0 - r)), amount * 0.32 * edge); }`,
+  }));
+  rb.position.set(-150, -25, -220); rb.lookAt(0, -25, 0); scene.add(rb); rb.visible = false;
+  extras.rainbow = { m: rb, until: -1, wasRain: 0 };
+}
 const FW_HUES = [0xffd28a, 0x6fd3ff, 0xff6fa8, 0x3ddc84, 0xa294ff, 0xffffff];
 function fireworkBurst(cx, cy, cz, hex) {
   const f = extras.fw, c = new THREE.Color(hex), n = 150;
@@ -3142,6 +3287,49 @@ function updateExtras(t, dt) {
     const w = 0.5 + 0.5 * Math.sin(t * 1.4 - i * 0.9);
     m.color.setRGB(1, 0.82, 0.54).lerp(new THREE.Color(0.44, 0.83, 1), w).multiplyScalar(0.25 + 0.95 * lamps);
     m.opacity = k;
+  }
+  // glass lift: up and down the east face, 3 s at each storey; hidden while the tower is opened
+  {
+    const L = extras.lift; L.lift.visible = open < 0.02;
+    const target = L.stop * STORY + 0.02;
+    if (L.wait > 0) { L.wait -= dt; L.glowRing.material.color.setHex(0x3ddc84); }
+    else {
+      L.glowRing.material.color.setHex(0xffd28a);
+      const d = target - L.y, step = Math.sign(d) * Math.min(Math.abs(d), dt * 1.6);
+      L.y += step;
+      if (Math.abs(target - L.y) < 1e-3) {
+        L.wait = 3;
+        if (L.stop + L.dir < 0 || L.stop + L.dir > FLOORS.length - 1) L.dir *= -1;
+        L.stop += L.dir;
+      }
+    }
+    L.cab.position.y = L.y;
+  }
+  // shooting stars on clear nights
+  {
+    const S = extras.shoot, clearNight = lamps > 0.7 && wxAmt.rain < 0.1 && wxAmt.snow < 0.1 && wxAmt.mist < 0.3 && mode !== "garage";
+    if (S.life > 0) {
+      S.life -= dt; const k = 1 - S.life / 1.1;
+      S.m.position.copy(S.from).addScaledVector(S.dir, k * 120);
+      S.m.material.opacity = Math.sin(Math.PI * Math.min(1, k * 1.15));
+      if (S.life <= 0) S.m.visible = false;
+    } else if (clearNight && (S.next -= dt) <= 0) {
+      S.next = 5 + Math.random() * 7; S.life = 1.1; S.m.visible = true;
+      const az = Math.random() * Math.PI * 2;
+      S.from.set(Math.cos(az) * 200, 140 + Math.random() * 60, Math.sin(az) * 200 - 60);
+      S.dir.set(-Math.cos(az) * 0.6 + (Math.random() - 0.5) * 0.5, -0.35, -Math.sin(az) * 0.6 + (Math.random() - 0.5) * 0.5).normalize();
+      const zx = camera.position.clone().sub(S.from).normalize(), xx = S.dir.clone();          // face the camera, long axis along the flight
+      zx.addScaledVector(xx, -zx.dot(xx)).normalize();
+      S.m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xx, zx.clone().cross(xx), zx));
+    }
+  }
+  // rainbow once heavy rain clears in daylight
+  {
+    const RB = extras.rainbow;
+    if (wxAmt.rain > 0.6) RB.wasRain = 1;
+    if (RB.wasRain && wxAmt.rain < 0.15) { RB.wasRain = 0; RB.until = t + 60; }
+    const a = RB.until > t ? Math.min(1, (RB.until - t) / 8, (60 - (RB.until - t)) / 4) * Math.max(0, 1 - lamps * 1.4) : 0;
+    RB.m.material.uniforms.amount.value = a; RB.m.visible = a > 0.01 && mode !== "garage";
   }
   // helicopter: orbits the tower; every ~70 s it flies to the helipad next door, lands, idles, and takes off again
   const H = extras.heli, PAD = extras.pad;

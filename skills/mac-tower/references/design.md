@@ -11,7 +11,7 @@
 | Tầng 4 | repos / venvs | Security floor: laser perimeter, scan wave, CCTV, key vault, owner's command office |
 | Roof | `backup.last` | Crown ring + beam coloured ok / stale / failed / unknown |
 
-Modes: `closed → open → floor → garage`. Esc steps back. URL: `?sky=day|night`, `?weather=clear|rain`,
+Modes: `closed → open → floor → garage`. Esc steps back. URL: `?sky=day|night`, `?weather=clear|mist|rain|snow`,
 `?backup=ok|stale|failed|unknown`, `?full`, `?debug`.
 
 ## Skyline

@@ -48,7 +48,7 @@ Click the tower (or press **Space**) to open it — the facade fades and the sto
 | **2** | top-level folders | bench desks, a live kanban fed by the agents' tasks, coffee corner |
 | **1** | background services | server racks with blinking LEDs, NOC video wall, meeting room |
 | **S** | machine guide | lobby with reception, brand screen, café, live info wall |
-| **B1** | — | supercar vault with turntables and a car that drives in and out on its own |
+| **B1** | — | supercar vault: turntables, EV chargers with live screens, a service lift with a mechanic, a car that drives in and out on its own |
 
 Block size = folder size, colour = category, white pin = repo on GitHub, red cap = venv, 🔒 = don't move.
 </details>
@@ -58,7 +58,8 @@ Block size = folder size, colour = category, white pin = repo on GitHub, red cap
 
 <br>
 
-- Day / dusk / night sky, rain, bloom, reflections, auto-rotate
+- Day / dusk / night sky, rain, snow, a rainbow when rain clears, shooting stars, bloom, reflections, auto-rotate
+- A glass panoramic lift with a passenger running up the front facade
 - Skyline life: LED facade fins with a rising colour wave, a patrol helicopter that lands on a helipad next door, an elevated monorail with a station, fireworks after dark (<kbd>F</kbd>)
 - Plaza: a musical fountain with four choreographed patterns, food trucks with a bistro corner under string lights, a turning gold sculpture
 - Animated agents with roles per floor (backup, audit, tidy, index, git…) and seated colleagues typing

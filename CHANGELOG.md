@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Glass lift on the front facade; snow weather; shooting stars; rainbow after rain
+- B1: service lift with a mechanic, EV chargers with live charge screens
 - Plaza: musical fountain, food trucks + bistro corner, gold sculpture; helipad next door with a landing cycle
 - Owner office: trophy cabinet, mini bar, motorised velvet curtains
 - Skyline: LED facade fins, patrol helicopter with searchlight, elevated monorail with station, night fireworks (F)
