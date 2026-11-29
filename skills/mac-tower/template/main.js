@@ -2794,6 +2794,216 @@ renderer.domElement.addEventListener("pointerup", e => {
 });
 renderer.domElement.addEventListener("pointerleave", () => { unhover(); setHoverFloor(null); tip.style.display = "none"; });
 
+// ---------- skyline extras: LED facade fins, patrol helicopter, elevated monorail, night fireworks ----------
+const extras = { fins: [], fw: null };
+{
+  // LED fins on every storey's corners + a light ribbon under the spandrel: a slow gold ↔ cyan wave up the tower
+  const glassH = STORY - 0.45;
+  facades.forEach((fac, i) => {
+    const m = new THREE.MeshBasicMaterial({ color: 0xffd28a, transparent: true, depthWrite: false });
+    const finG = new THREE.BoxGeometry(0.16, glassH + 0.45, 0.16);
+    for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      const f = new THREE.Mesh(finG, m); f.position.set(x * (SW / 2 + 0.07), (glassH + 0.45) / 2, z * (SD / 2 + 0.07));
+      f.userData.dyn = true; fac.add(f);
+    }
+    for (const [w, x, z, ry] of [[SW, 0, SD / 2 + 0.08, 0], [SW, 0, -SD / 2 - 0.08, 0], [SD, SW / 2 + 0.08, 0, Math.PI / 2], [SD, -SW / 2 - 0.08, 0, Math.PI / 2]]) {
+      const r = new THREE.Mesh(new THREE.BoxGeometry(w, 0.07, 0.05), m); r.position.set(x, glassH + 0.02, z); r.rotation.y = ry;
+      r.userData.dyn = true; fac.add(r);
+    }
+    extras.fins.push({ m, i });
+  });
+
+  // patrol helicopter: orbits the tower with blinking nav lights and a searchlight sweeping the plaza
+  const heli = new THREE.Group(); scene.add(heli);
+  const hb = new THREE.MeshStandardMaterial({ color: 0x1b2433, metalness: 0.6, roughness: 0.35 });
+  const hy = new THREE.MeshStandardMaterial({ color: 0xffb020, metalness: 0.4, roughness: 0.4 });
+  const glassM = new THREE.MeshStandardMaterial({ color: 0x9fd4ff, metalness: 0.9, roughness: 0.05, emissive: 0x16324f, emissiveIntensity: 0.6 });
+  const add = (geo, mat, x, y, z) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); heli.add(o); return o; };
+  add(new THREE.SphereGeometry(0.9, 20, 14), hb, 0, 0, 0).scale.set(1, 0.85, 1.6);
+  add(new THREE.SphereGeometry(0.62, 18, 12), glassM, 0, 0.12, 0.9).scale.set(1, 0.8, 1.05);
+  add(new THREE.CylinderGeometry(0.12, 0.24, 3.2, 10), hb, 0, 0.15, -2.4).rotation.x = Math.PI / 2;
+  add(new THREE.BoxGeometry(0.08, 0.9, 0.5), hy, 0, 0.55, -3.9);
+  add(new THREE.BoxGeometry(1.9, 0.06, 0.08), hy, 0, -0.1, 0);
+  for (const x of [-0.6, 0.6]) add(new THREE.BoxGeometry(0.06, 0.06, 2.4), hb, x, -0.95, 0.1);
+  add(new THREE.CylinderGeometry(0.08, 0.08, 0.35, 8), hb, 0, 0.85, 0);
+  const rotor = new THREE.Group(); rotor.position.set(0, 1.03, 0); heli.add(rotor);
+  for (const r of [0, Math.PI / 2]) { const b = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.04, 0.22), hb); b.rotation.y = r; rotor.add(b); }
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(3.2, 32), new THREE.MeshBasicMaterial({ color: 0x9fb2cc, transparent: true, opacity: 0.08, depthWrite: false, side: THREE.DoubleSide }));
+  disc.rotation.x = -Math.PI / 2; rotor.add(disc);
+  const tail = new THREE.Group(); tail.position.set(0.1, 0.3, -3.9); heli.add(tail);
+  const tb = new THREE.Mesh(new THREE.BoxGeometry(0.03, 1.1, 0.1), hb); tail.add(tb);
+  const navR = add(new THREE.SphereGeometry(0.09, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff3344 }), -0.95, -0.1, 0);
+  const navG = add(new THREE.SphereGeometry(0.09, 8, 6), new THREE.MeshBasicMaterial({ color: 0x3ddc84 }), 0.95, -0.1, 0);
+  const strobe = add(new THREE.SphereGeometry(0.11, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }), 0, 1.0, -3.9);
+  const slTex = (() => {
+    const c = document.createElement("canvas"); c.width = 4; c.height = 128;
+    const g = c.getContext("2d"), gr = g.createLinearGradient(0, 0, 0, 128);
+    gr.addColorStop(0, "rgba(220,240,255,0.22)"); gr.addColorStop(0.6, "rgba(220,240,255,0.06)"); gr.addColorStop(1, "rgba(220,240,255,0)");
+    g.fillStyle = gr; g.fillRect(0, 0, 4, 128); return new THREE.CanvasTexture(c);
+  })();
+  const slGeo = new THREE.CylinderGeometry(0.12, 2.2, 26, 18, 1, true); slGeo.translate(0, -13, 0);
+  const slM = new THREE.MeshBasicMaterial({ map: slTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
+  const search = new THREE.Group(); search.position.set(0, -0.6, 0.9); heli.add(search);
+  search.add(new THREE.Mesh(slGeo, slM));
+  const spot = new THREE.Mesh(new THREE.CircleGeometry(3.4, 32), new THREE.MeshBasicMaterial({ map: radialTexture("rgba(220,240,255,0.3)", "rgba(220,240,255,0)"), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  spot.rotation.x = -Math.PI / 2; scene.add(spot);
+  heli.scale.setScalar(0.9);
+  extras.heli = { heli, rotor, tail, navR, navG, strobe, search, slM, spot, a: 0.4 };
+
+  // elevated monorail: a rounded loop over the streets north-west of the tower, a 4-car train with lit windows
+  const P = PITCH, MY = Y0 + 12.5, r = 9;
+  const x0 = -1.5 * P, x1 = 0.5 * P, z0 = -1.5 * P, z1 = -0.5 * P;
+  const loop = [];
+  const corner = (cx, cz, a0) => { for (let k = 0; k <= 8; k++) { const a = a0 + (k / 8) * Math.PI / 2; loop.push(new THREE.Vector3(cx + r * Math.cos(a), MY, cz + r * Math.sin(a))); } };
+  corner(x1 - r, z1 - r, 0); corner(x0 + r, z1 - r, Math.PI / 2); corner(x0 + r, z0 + r, Math.PI); corner(x1 - r, z0 + r, -Math.PI / 2);
+  // corners above emit points counter-clockwise starting at +x side: reorder so the loop is continuous
+  const curve = new THREE.CatmullRomCurve3([...loop.slice(0, 9), ...loop.slice(9, 18), ...loop.slice(18, 27), ...loop.slice(27, 36)], true, "centripetal");
+  const pts = curve.getSpacedPoints(400);
+  const I = new THREE.Quaternion(), M = new THREE.Matrix4(), LM = new THREE.Matrix4(), Q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), mid = new THREE.Vector3();
+  const beam = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x2a3446, roughness: 0.6, metalness: 0.3 }), pts.length - 1);
+  for (let s = 0; s < pts.length - 1; s++) {
+    const a = pts[s], b = pts[s + 1];
+    Q.setFromRotationMatrix(LM.lookAt(a, b, UP));
+    beam.setMatrixAt(s, M.compose(mid.lerpVectors(a, b, 0.5).setY(MY - 0.55), Q, new THREE.Vector3(1.1, 0.7, a.distanceTo(b) * 1.05)));
+  }
+  scene.add(beam);
+  const railLine = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts.map(p => p.clone().setY(MY - 0.18))), new THREE.LineBasicMaterial({ color: 0x6fd3ff }));
+  scene.add(railLine);
+  const cols = pts.filter((_, k) => k % 14 === 0);
+  const colI = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.35, 0.5, 1, 8), new THREE.MeshStandardMaterial({ color: 0x2c3850, roughness: 0.8 }), cols.length);
+  cols.forEach((p, k) => { const h = MY - 0.9 - Y0; colI.setMatrixAt(k, M.compose(new THREE.Vector3(p.x, Y0 + h / 2, p.z), I, new THREE.Vector3(1, h, 1))); });
+  scene.add(colI);
+  // a station platform on the west straight
+  const st = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.3, 16), new THREE.MeshStandardMaterial({ color: 0x223048, roughness: 0.7 }));
+  st.position.set(x0 + 2.6, MY - 0.7, (z0 + z1) / 2); scene.add(st);
+  const stRoof = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.15, 16.5), new THREE.MeshStandardMaterial({ color: 0x1b2a42, metalness: 0.6, roughness: 0.3 }));
+  stRoof.position.set(x0 + 2.4, MY + 2.4, (z0 + z1) / 2); scene.add(stRoof);
+  const stLight = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 16), new THREE.MeshBasicMaterial({ color: 0xffe2b0, transparent: true }));
+  stLight.rotation.x = Math.PI / 2; stLight.position.set(x0 + 2.4, MY + 2.32, (z0 + z1) / 2); scene.add(stLight); city.lampMats.push(stLight.material);
+  const train = [];
+  const shell = new THREE.MeshStandardMaterial({ color: 0xe8edf5, metalness: 0.5, roughness: 0.25 });
+  const stripe = new THREE.MeshBasicMaterial({ color: 0x3fa9ff });
+  // window strip: 7 warm windows with passengers' silhouettes, dark pillars between them
+  const winTex = (() => {
+    const c = document.createElement("canvas"); c.width = 512; c.height = 64; const g = c.getContext("2d");
+    g.fillStyle = "#0c1320"; g.fillRect(0, 0, 512, 64);
+    for (let k = 0; k < 7; k++) {
+      const x = 10 + k * 72;
+      const gr = g.createLinearGradient(0, 6, 0, 58); gr.addColorStop(0, "#ffe9c4"); gr.addColorStop(1, "#d9a868");
+      g.fillStyle = gr; g.beginPath(); g.roundRect(x, 6, 60, 52, 8); g.fill();
+      g.fillStyle = "rgba(30,24,20,.55)";                       // a head and shoulders or two
+      for (let q = 0; q < 1 + (k * 7 % 3 === 0 ? 1 : 0); q++) { const px = x + 16 + q * 26; g.beginPath(); g.arc(px, 34, 7, 0, 7); g.fill(); g.fillRect(px - 10, 42, 20, 16); }
+    }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  })();
+  const winM = new THREE.MeshBasicMaterial({ map: winTex, color: 0xcccccc, transparent: true });
+  city.lampMats.push(winM);
+  const under = new THREE.MeshStandardMaterial({ color: 0x1a2130, roughness: 0.6, metalness: 0.4 });
+  for (let k = 0; k < 4; k++) {
+    const car = new THREE.Group(); scene.add(car);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.2, 4.6), shell); body.position.y = 0.75; car.add(body);
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 4.6, 16, 1, false, -Math.PI / 2, Math.PI), shell);
+    top.rotation.x = Math.PI / 2; top.rotation.y = 0; top.scale.set(1, 1, 0.35); top.position.y = 1.35; car.add(top);
+    const skirt = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.45, 4.3), under); skirt.position.y = 0.0; car.add(skirt);
+    for (const s of [-1, 1]) {
+      const w = new THREE.Mesh(new THREE.PlaneGeometry(4.1, 0.55), winM); w.position.set(s * 0.755, 0.95, 0); w.rotation.y = s * Math.PI / 2; car.add(w);
+      const sp = new THREE.Mesh(new THREE.PlaneGeometry(4.5, 0.09), stripe); sp.position.set(s * 0.756, 0.42, 0); sp.rotation.y = s * Math.PI / 2; car.add(sp);
+    }
+    if (k === 0) {
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.75, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), shell);
+      nose.rotation.x = Math.PI / 2; nose.scale.set(1, 1.5, 0.95); nose.position.set(0, 0.8, 2.3); car.add(nose);
+      const wind = new THREE.Mesh(new THREE.SphereGeometry(0.6, 16, 8, -Math.PI * 0.35, Math.PI * 0.7, Math.PI * 0.18, Math.PI * 0.3), new THREE.MeshStandardMaterial({ color: 0x0b1626, metalness: 0.9, roughness: 0.1 }));
+      wind.scale.set(1.15, 1, 1.75); wind.position.set(0, 0.85, 2.35); car.add(wind);
+      for (const x of [-0.42, 0.42]) { const hl = new THREE.Mesh(new THREE.CircleGeometry(0.1, 12), new THREE.MeshBasicMaterial({ color: 0xffffff })); hl.position.set(x, 0.45, 3.35); car.add(hl); }
+    }
+    if (k === 3) for (const x of [-0.42, 0.42]) { const tl = new THREE.Mesh(new THREE.CircleGeometry(0.09, 12), new THREE.MeshBasicMaterial({ color: 0xff3344 })); tl.position.set(x, 0.45, -2.31); tl.rotation.y = Math.PI; car.add(tl); }
+    train.push(car);
+  }
+  extras.train = { curve, train, u: 0, len: curve.getLength(), dwell: 0, stU: null };
+  // u of the station: nearest spaced point to the platform
+  let best = 1e9; pts.forEach((p, k) => { const d = Math.hypot(p.x - (x0 + 1), p.z - (z0 + z1) / 2); if (d < best) { best = d; extras.train.stU = k / pts.length; } });
+
+  // fireworks: shells burst behind the tower at night (auto every ~20–40 s, or press F)
+  const NP = 900;
+  const g = new THREE.BufferGeometry();
+  const pos = new Float32Array(NP * 3), col = new Float32Array(NP * 3);
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  const fwM = new THREE.PointsMaterial({ size: 1.3, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, map: radialTexture("rgba(255,255,255,1)", "rgba(255,255,255,0)") });
+  const fw = new THREE.Points(g, fwM); fw.frustumCulled = false; scene.add(fw);
+  extras.fw = { g, pos, col, vel: new Float32Array(NP * 3), life: new Float32Array(NP), base: new Float32Array(NP * 3), next: 6, cursor: 0, NP };
+}
+const FW_HUES = [0xffd28a, 0x6fd3ff, 0xff6fa8, 0x3ddc84, 0xa294ff, 0xffffff];
+function fireworkBurst(cx, cy, cz, hex) {
+  const f = extras.fw, c = new THREE.Color(hex), n = 150;
+  for (let k = 0; k < n; k++) {
+    const i = f.cursor; f.cursor = (f.cursor + 1) % f.NP;
+    const u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2, s = Math.sqrt(1 - u * u), sp = 9 + Math.random() * 3;
+    f.pos.set([cx, cy, cz], i * 3); f.vel.set([s * Math.cos(a) * sp, u * sp, s * Math.sin(a) * sp], i * 3);
+    f.base.set([c.r, c.g, c.b], i * 3); f.life[i] = 1.6 + Math.random() * 0.8;
+  }
+}
+function launchFireworks() {
+  for (let k = 0; k < 3; k++) setTimeout(() => fireworkBurst(-35 + Math.random() * 30, 30 + Math.random() * 12, -55 - Math.random() * 20, FW_HUES[(Math.random() * FW_HUES.length) | 0]), k * 450);
+}
+addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" || e.metaKey || e.ctrlKey || document.querySelector(".scrim.on")) return;
+  if (e.key === "f" || e.key === "F") launchFireworks();
+});
+function updateExtras(t, dt) {
+  const lamps = env.lamps ?? 1, k = 1 - open;
+  for (const { m, i } of extras.fins) {                        // wave rises floor by floor
+    const w = 0.5 + 0.5 * Math.sin(t * 1.4 - i * 0.9);
+    m.color.setRGB(1, 0.82, 0.54).lerp(new THREE.Color(0.44, 0.83, 1), w).multiplyScalar(0.25 + 0.95 * lamps);
+    m.opacity = k;
+  }
+  // helicopter: wide ellipse round the tower, banking into the turn
+  const H = extras.heli;
+  H.a += dt * 0.11;
+  const a = H.a, R = 52, y = Y0 + FLOORS.length * STORY + 7 + 2 * Math.sin(a * 2);
+  H.heli.position.set(R * Math.cos(a), y, R * 0.8 * Math.sin(a));
+  const dx = -R * Math.sin(a), dz = R * 0.8 * Math.cos(a);
+  H.heli.rotation.set(0.08, Math.atan2(dx, dz), -0.18, "YXZ");
+  H.rotor.rotation.y += dt * 38; H.tail.rotation.x += dt * 50;
+  H.navR.visible = H.navG.visible = Math.sin(t * 4) > -0.3;
+  H.strobe.visible = (t * 1.3) % 1 < 0.08;
+  // searchlight aims at a point drifting around the plaza
+  const tx = H.heli.position.x * 0.8 + 4 * Math.sin(t * 0.5), tz = H.heli.position.z * 0.8 + 4 * Math.cos(t * 0.43);   // the street just inside its orbit
+  const from = H.heli.localToWorld(new THREE.Vector3(0, -0.6, 0.9));
+  const dir = new THREE.Vector3(tx - from.x, Y0 + 0.3 - from.y, tz - from.z);
+  const len = dir.length(); dir.normalize();
+  H.search.quaternion.copy(H.heli.quaternion).invert().multiply(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir));
+  H.search.scale.set(1, len / 26 / 0.9, 1);
+  H.slM.opacity = 0.7 * lamps; H.spot.material.opacity = lamps;
+  H.spot.position.set(tx, Y0 + 0.3, tz); H.spot.visible = lamps > 0.05 && mode !== "garage";
+  H.search.visible = lamps > 0.05;
+  // train: glides round the loop, pauses 4 s at the station
+  const T = extras.train;
+  if (T.dwell > 0) T.dwell -= dt;
+  else {
+    const before = T.u; T.u = (T.u + dt * 7 / T.len) % 1;
+    const crossed = (before < T.stU && T.u >= T.stU);
+    if (crossed) { T.u = T.stU; T.dwell = 4; }
+  }
+  T.train.forEach((car, n) => {
+    const u = ((T.u - n * 4.9 / T.len) % 1 + 1) % 1;
+    const p = T.curve.getPointAt(u), tg = T.curve.getTangentAt(u);
+    car.position.set(p.x, p.y, p.z); car.rotation.set(0, Math.atan2(tg.x, tg.z), 0);
+  });
+  // fireworks: only after dark, gravity + drag + fade
+  const F = extras.fw;
+  if (lamps > 0.6 && mode !== "garage") { F.next -= dt; if (F.next <= 0) { launchFireworks(); F.next = 20 + Math.random() * 20; } }
+  for (let i = 0; i < F.NP; i++) {
+    if (F.life[i] <= 0) { F.col[i * 3] = F.col[i * 3 + 1] = F.col[i * 3 + 2] = 0; continue; }
+    F.life[i] -= dt;
+    const j = i * 3;
+    F.vel[j] *= 0.985; F.vel[j + 1] = F.vel[j + 1] * 0.985 - 6 * dt; F.vel[j + 2] *= 0.985;
+    F.pos[j] += F.vel[j] * dt; F.pos[j + 1] += F.vel[j + 1] * dt; F.pos[j + 2] += F.vel[j + 2] * dt;
+    const fade = Math.min(1, F.life[i] / 0.9) * (0.7 + 0.3 * Math.sin(t * 30 + i));
+    F.col[j] = F.base[j] * fade; F.col[j + 1] = F.base[j + 1] * fade; F.col[j + 2] = F.base[j + 2] * fade;
+  }
+  F.g.attributes.position.needsUpdate = F.g.attributes.color.needsUpdate = true;
+}
+
 // ---------- go ----------
 function frame() {
   const wide = innerWidth > 760;
@@ -2850,6 +3060,7 @@ renderer.setAnimationLoop(() => {
   updateOffice(t);
   updateSecurity(t);
   updateTeams(t);
+  updateExtras(t, Math.min(0.05, t - (updateExtras.last ?? t))); updateExtras.last = t;
   updateLinks();
   controls.update();
   updateGarage(t, Math.min(0.05, t - (updateGarage.last ?? t))); updateGarage.last = t;

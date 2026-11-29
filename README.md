@@ -59,6 +59,7 @@ Block size = folder size, colour = category, white pin = repo on GitHub, red cap
 <br>
 
 - Day / dusk / night sky, rain, bloom, reflections, auto-rotate
+- Skyline life: LED facade fins with a rising colour wave, a patrol helicopter with a searchlight, an elevated monorail with a station, fireworks after dark (<kbd>F</kbd>)
 - Animated agents with roles per floor (backup, audit, tidy, index, git…) and seated colleagues typing
 - Search any folder with <kbd>⌘K</kbd>, lift bar to jump floors, inspector panel with sizes and backup status
 - Backup / GitHub link lines between floors and the beacons on the roof
@@ -79,6 +80,7 @@ Block size = folder size, colour = category, white pin = repo on GitHub, red cap
 | <kbd>B</kbd> | basement B1 | <kbd>A</kbd> | agents on / off |
 | <kbd>Esc</kbd> | step back | <kbd>M</kbd> | music |
 | <kbd>⌘K</kbd> | search | <kbd>I</kbd> | hide the panel |
+| <kbd>F</kbd> | fireworks | | |
 
 URL options: `?sky=day|night`, `?weather=rain`, `?backup=ok|stale|failed`, `?debug` (exposes `window.__tower`).
 </details>

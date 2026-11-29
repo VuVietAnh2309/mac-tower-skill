@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Skyline: LED facade fins, patrol helicopter with searchlight, elevated monorail with station, night fireworks (F)
+
 ## v1.1.0 — 2026-11-29
 
 - Installable as a Claude Code plugin: `/plugin marketplace add VuVietAnh2309/mac-tower-skill`

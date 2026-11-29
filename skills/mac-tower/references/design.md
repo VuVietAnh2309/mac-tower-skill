@@ -14,6 +14,10 @@
 Modes: `closed → open → floor → garage`. Esc steps back. URL: `?sky=day|night`, `?weather=clear|rain`,
 `?backup=ok|stale|failed|unknown`, `?full`, `?debug`.
 
+## Skyline
+`updateExtras(t, dt)`: per-storey LED fins (in each facade group, `userData.dyn`), helicopter orbit + searchlight aimed
+just inside its orbit, monorail loop north-west of the tower (station dwell 4 s), pooled fireworks (900 points) behind the tower.
+
 ## Look
 - Night palette, bloom (UnrealBloomPass) — keep emissive surfaces dim or tint them (a white whiteboard blooms).
 - `RoomEnvironment` + PMREM for reflections; cars use `MeshPhysicalMaterial` clearcoat.
