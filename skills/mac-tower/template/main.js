@@ -3425,7 +3425,7 @@ function launchFireworks() {
 }
 addEventListener("keydown", e => {
   if (e.target.tagName === "INPUT" || e.metaKey || e.ctrlKey || document.querySelector(".scrim.on")) return;
-  if (e.key === "f" || e.key === "F") launchFireworks();
+  if (e.key === "p" || e.key === "P") launchFireworks();
 });
 function updateExtras(t, dt) {
   const lamps = env.lamps ?? 1, k = 1 - open;
@@ -3563,6 +3563,73 @@ function updateExtras(t, dt) {
   F.g.attributes.position.needsUpdate = F.g.attributes.color.needsUpdate = true;
 }
 
+// ---------- guided tour (T): the camera flies a scripted route with a caption per stop ----------
+// Any drag, click on the scene or other key ends it; ← → step, T / Esc stop.
+const tour = (() => {
+  const el = $("tour"), bar = $("tour-bar");
+  const fountainZ = (SD + 5) / 2 + 6.4;
+  const at = (x, y, z) => new THREE.Vector3(x, y, z);
+  const roofAt = () => { const p = new THREE.Vector3(); roof.getWorldPosition(p); return p; };
+  const FLOOR_TXT = [
+    "Robot lễ tân vẫy chào khách, robot hút bụi chạy hình số 8, quán café và màn hình thông tin sống.",
+    "Tủ server nhấp nháy, video wall NOC và phòng họp: mỗi khối là một dịch vụ nền đang chạy.",
+    "Các thư mục cấp 1: bàn làm việc, bảng kanban nhận việc từ agent, góc cà phê.",
+    "Thư mục con trên bảng mind-map, bàn brainstorm và tủ hồ sơ.",
+    "Tầng an ninh: hàng rào laser, CCTV, kho khoá, phòng điều hành với tủ cúp, mini bar và rèm tự động.",
+  ];
+  const stops = [
+    { title: "Mac Tower", sub: "Ổ đĩa của bạn thành một toà tháp kính. Mỗi tầng là một lớp thư mục, agent là nhân viên.", dur: 7,
+      go: () => setMode("closed"), orbit: true },
+    { title: "Quảng trường", sub: "Đài phun nước nhạc với 4 điệu, xe đồ ăn, góc bistro dưới dây đèn và tượng nút vàng xoay.", dur: 8,
+      go: () => { setMode("closed"); fly(at(LOT * 0.12, Y0 + 13, fountainZ + 21), at(-LOT * 0.14, Y0 + 0.5, fountainZ - 4)); } },
+    { title: "Sân thượng · SKY BAR", sub: "Bể vô cực, robot pha chế, DJ booth với đèn sân khấu. Vòng sáng trên đỉnh báo sức khoẻ backup.", dur: 8,
+      go: () => { setMode("closed"); const r = roofAt(); fly(r.clone().add(at(SW * 0.75, 9, SD * 0.95)), r.clone().add(at(0, 1.5, 0))); }, orbit: true },
+    { title: "Mở toà nhà", sub: "Mặt kính mờ dần, các tầng tách ra để nhìn vào bên trong.", dur: 6, go: () => setMode("open"), orbit: true },
+    ...FLOORS.map((f, i) => ({ title: `${f.name} · ${f.sub}`, sub: FLOOR_TXT[i] ?? "", dur: 7, go: () => setMode("floor", i), orbit: true })),
+    { title: "Hầm B1 · Supercar Vault", sub: "Bàn xoay, trạm sạc có màn hình sống, cầu nâng bảo dưỡng và chiếc xe tự chạy ra vào.", dur: 8,
+      go: () => setMode("garage") },
+    { title: "Đường chân trời", sub: "Trực thăng tuần tra hạ cánh xuống sân bay bên cạnh, monorail dừng ga. Bấm P để bắn pháo hoa.", dur: 9,
+      go: () => { setMode("closed"); fly(at(-LOT * 0.9, closedH * 1.25, LOT * 1.35), at(-LOT * 0.55, Y0 + 12, -LOT * 0.7)); } },
+    { title: "Hết chuyến tham quan", sub: "Bấm vào bất kỳ khối nào để xem chi tiết, hoặc ⌘K để tìm thư mục.", dur: 5,
+      go: () => { home(); } },
+  ];
+  const st = { on: false, i: 0, t: 0, ignore: 0 };
+  function show(i) {
+    st.i = (i + stops.length) % stops.length; st.t = 0; st.ignore = 2;
+    const s = stops[st.i];
+    s.go(); controls.autoRotate = false;
+    $("tour-step").textContent = `Tham quan · ${st.i + 1}/${stops.length}`;
+    $("tour-title").textContent = s.title; $("tour-sub").textContent = s.sub;
+  }
+  function start() { st.on = true; document.body.classList.add("touring"); el.classList.add("on"); press("t-tour", true); show(0); }
+  function stop() {
+    if (!st.on) return;
+    st.on = false; document.body.classList.remove("touring"); el.classList.remove("on"); press("t-tour", false);
+    controls.autoRotate = mode === "closed" && spin;
+  }
+  function update(dt) {
+    if (!st.on) return;
+    const s = stops[st.i];
+    st.t += dt; bar.style.width = `${Math.min(100, (st.t / s.dur) * 100)}%`;
+    if (s.orbit && !camGoal.active) controls.autoRotate = true;   // slow orbit once the camera has arrived
+    if (st.t >= s.dur) { if (st.i === stops.length - 1) stop(); else show(st.i + 1); }
+  }
+  $("t-tour").onclick = () => (st.on ? stop() : start());
+  // capture phase on window runs before the other key handlers, so T / Esc / arrows don't leak into them
+  addEventListener("keydown", e => {
+    if (e.target.tagName === "INPUT" || e.metaKey || e.ctrlKey || document.querySelector(".scrim.on")) return;
+    const k = e.key;
+    if (k === "t" || k === "T") { e.stopImmediatePropagation(); st.on ? stop() : start(); return; }
+    if (!st.on) return;
+    if (k === "Escape") { e.stopImmediatePropagation(); stop(); }
+    else if (k === "ArrowRight" || k === "ArrowLeft") { e.preventDefault(); e.stopImmediatePropagation(); show(st.i + (k === "ArrowRight" ? 1 : -1)); }
+    else stop();                                                  // any other shortcut takes over
+  }, true);
+  controls.addEventListener("start", () => stop());               // user grabbed the camera
+  renderer.domElement.addEventListener("pointerdown", () => stop());
+  return { start, stop, show, update, st, stops };
+})();
+
 // ---------- go ----------
 function frame() {
   const wide = innerWidth > 760;
@@ -3585,7 +3652,7 @@ place();
 setMode("closed");
 requestAnimationFrame(() => setTimeout(() => $("loader").classList.add("done"), 250));
 
-if (qs.has("debug")) window.__tower = { camera, controls, setMode, agents, peds, SW, SD, floors, districts, bgm, commuter, renderer, scene, extras };
+if (qs.has("debug")) window.__tower = { camera, controls, setMode, agents, peds, SW, SD, floors, districts, bgm, commuter, renderer, scene, extras, tour };
 const clock = new THREE.Clock();
 // merge static decor now that every list it consults exists
 try {
@@ -3621,6 +3688,7 @@ renderer.setAnimationLoop(() => {
   updateTeams(t);
   updateExtras(t, Math.min(0.05, t - (updateExtras.last ?? t))); updateExtras.last = t;
   updateRobots(t, Math.min(0.05, t - (updateRobots.last ?? t))); updateRobots.last = t;
+  tour.update(Math.min(0.05, t - (tour.last ?? t))); tour.last = t;
   updateLinks();
   controls.update();
   updateGarage(t, Math.min(0.05, t - (updateGarage.last ?? t))); updateGarage.last = t;
