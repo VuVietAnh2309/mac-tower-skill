@@ -162,6 +162,18 @@
   @keyframes pu { 0% { box-shadow: 0 0 0 0 rgba(255,155,84,.7) } 70% { box-shadow: 0 0 0 10px rgba(255,155,84,0) } 100% { box-shadow: 0 0 0 0 rgba(255,155,84,0) } }
   .hint.hide { opacity: 0; transform: translateX(-50%) translateY(8px); pointer-events: none; }
 
+  /* guided tour caption */
+  .tour { position: fixed; bottom: 78px; left: calc(50% + 150px); transform: translateX(-50%) translateY(10px); z-index: 6; width: min(520px, 92vw);
+    padding: 14px 18px 12px; border-radius: 16px; opacity: 0; pointer-events: none; transition: opacity .45s, transform .45s; }
+  .tour.on { opacity: 1; transform: translateX(-50%); pointer-events: auto; }
+  .tour .t-step { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+  .tour .t-title { font-size: 17px; font-weight: 650; margin-bottom: 3px; }
+  .tour .t-sub { font-size: 13px; line-height: 1.45; opacity: .82; }
+  .tour .t-bar { height: 3px; border-radius: 2px; background: var(--line); margin-top: 11px; overflow: hidden; }
+  .tour .t-bar i { display: block; height: 100%; width: 0; background: var(--accent); }
+  .tour .t-keys { display: flex; justify-content: space-between; font-size: 11px; opacity: .6; margin-top: 7px; }
+  body.touring .hint { opacity: 0; }
+
   /* tooltip */
   #tip { position: fixed; pointer-events: none; z-index: 20; display: none; max-width: 280px; padding: 9px 11px; font-size: 12px;
     line-height: 1.45; border-radius: 10px; background: var(--glass-2); border: 1px solid var(--line-2); box-shadow: var(--shadow); }
@@ -239,6 +251,7 @@
     .toolbar { bottom: calc(36vh + 10px); left: 50%; transition: bottom .38s cubic-bezier(.2,.8,.2,1); } .tool .tt { display: none; }
     body.panel-off .toolbar { bottom: 46px; }
     .hint { bottom: calc(36vh + 66px); left: 50%; }
+    .tour { bottom: calc(36vh + 66px); left: 50%; }
     .env { top: 128px; bottom: auto; right: auto; left: 10px; flex-direction: column; align-items: flex-start; border-radius: 14px; padding: 5px; }
     .tool { width: 34px; }
   }
@@ -312,12 +325,17 @@
   <button class="tool" id="t-music" aria-pressed="false" aria-label="Nhạc"><span class="tt">Nhạc (M)</span>
     <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M7.5 15V4.5l9-2V13"/><circle cx="5.5" cy="15" r="2"/><circle cx="14.5" cy="13" r="2"/></svg></button>
   <span class="sep"></span>
+  <button class="tool" id="t-tour" aria-pressed="false" aria-label="Tham quan tự động"><span class="tt">Tham quan tự động (T)</span>
+    <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="7.5"/><path d="M8.3 6.8v6.4l5-3.2z" fill="currentColor"/></svg></button>
   <button class="tool" id="t-full" aria-label="Toàn màn hình"><span class="tt">Toàn màn hình (F)</span>
     <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7.5V3h4.5M17 7.5V3h-4.5M3 12.5V17h4.5M17 12.5V17h-4.5"/></svg></button>
   <button class="tool" id="t-help" aria-label="Phím tắt"><span class="tt">Phím tắt (?)</span>
     <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="10" r="7.5"/><path d="M7.8 7.6a2.3 2.3 0 1 1 3.2 2.1c-.7.3-1 .8-1 1.5v.4"/><circle cx="10" cy="14.4" r=".6" fill="currentColor"/></svg></button>
 </div>
 
+<div class="tour glass" id="tour" role="status" aria-live="polite"><div class="t-step" id="tour-step"></div><div class="t-title" id="tour-title"></div>
+  <div class="t-sub" id="tour-sub"></div><div class="t-bar"><i id="tour-bar"></i></div>
+  <div class="t-keys"><span><kbd>←</kbd> <kbd>→</kbd> chuyển cảnh</span><span><kbd>T</kbd> / <kbd>Esc</kbd> dừng</span></div></div>
 <div class="hint glass" id="hint"><span class="pulse"></span>Bấm vào tòa nhà để mở các tầng</div>
 
 <div class="scrim" id="search-scrim">
@@ -343,7 +361,8 @@
       <dt><kbd>I</kbd></dt><dd>Thu gọn / mở bảng thông tin bên trái</dd>
       <dt><kbd>B</kbd></dt><dd>Xuống hầm B1 xem siêu xe</dd>
       <dt><kbd>M</kbd></dt><dd>Bật / tắt nhạc nền</dd>
-      <dt><kbd>F</kbd></dt><dd>Bắn pháo hoa (ban đêm cũng tự bắn)</dd>
+      <dt><kbd>P</kbd></dt><dd>Bắn pháo hoa (ban đêm cũng tự bắn)</dd>
+      <dt><kbd>T</kbd></dt><dd>Tham quan tự động: camera bay qua từng khu, <kbd>←</kbd> <kbd>→</kbd> chuyển cảnh</dd>
       <dt><kbd>A</kbd></dt><dd>Bật / tắt agent đi làm (rê chuột vào agent để xem đang làm gì)</dd>
       <dt><kbd>N</kbd></dt><dd>Thời gian: tự động theo giờ máy → ngày → hoàng hôn → đêm</dd>
       <dt><kbd>W</kbd></dt><dd>Thời tiết: theo backup (quang = ổn, sương = quá hạn, mưa = lỗi) hoặc xem thử</dd>

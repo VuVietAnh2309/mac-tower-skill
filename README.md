@@ -60,7 +60,8 @@ Block size = folder size, colour = category, white pin = repo on GitHub, red cap
 
 - Day / dusk / night sky, rain, snow, a rainbow when rain clears, shooting stars, bloom, reflections, auto-rotate
 - A glass panoramic lift with a passenger running up the front facade
-- Skyline life: LED facade fins with a rising colour wave, a patrol helicopter that lands on a helipad next door, an elevated monorail with a station, fireworks after dark (<kbd>F</kbd>)
+- Skyline life: LED facade fins with a rising colour wave, a patrol helicopter that lands on a helipad next door, an elevated monorail with a station, fireworks after dark (<kbd>P</kbd>)
+- Guided tour (<kbd>T</kbd>): the camera flies through the plaza, the SKY BAR, every floor, the vault and the skyline, with a caption at each stop
 - Plaza: a musical fountain with four choreographed patterns, food trucks with a bistro corner under string lights, a turning gold sculpture
 - Animated agents with roles per floor (backup, audit, tidy, index, git…) and seated colleagues typing
 - Search any folder with <kbd>⌘K</kbd>, lift bar to jump floors, inspector panel with sizes and backup status
@@ -82,7 +83,8 @@ Block size = folder size, colour = category, white pin = repo on GitHub, red cap
 | <kbd>B</kbd> | basement B1 | <kbd>A</kbd> | agents on / off |
 | <kbd>Esc</kbd> | step back | <kbd>M</kbd> | music |
 | <kbd>⌘K</kbd> | search | <kbd>I</kbd> | hide the panel |
-| <kbd>F</kbd> | fireworks | | |
+| <kbd>T</kbd> | guided tour (<kbd>←</kbd> <kbd>→</kbd> step) | <kbd>P</kbd> | fireworks |
+| <kbd>F</kbd> | fullscreen | <kbd>H</kbd> | home view |
 
 URL options: `?sky=day|night`, `?weather=rain`, `?backup=ok|stale|failed`, `?debug` (exposes `window.__tower`).
 </details>

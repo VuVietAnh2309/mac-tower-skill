@@ -2,12 +2,14 @@
 
 ## Unreleased
 
+- Guided tour (T): scripted camera route — plaza, SKY BAR, open tower, each floor, B1 vault, skyline — with a caption card, progress bar, ← → to step; any drag or key hands control back
+- Fireworks key moved from F to P (F already toggled fullscreen, so one press did both)
 - Robots: lobby receptionist with greeting bubble, robot vacuum; rooftop SKY BAR (robot bartender), DJ booth with stage lights, pool floats
 - Glass lift on the front facade; snow weather; shooting stars; rainbow after rain
 - B1: service lift with a mechanic, EV chargers with live charge screens
 - Plaza: musical fountain, food trucks + bistro corner, gold sculpture; helipad next door with a landing cycle
 - Owner office: trophy cabinet, mini bar, motorised velvet curtains
-- Skyline: LED facade fins, patrol helicopter with searchlight, elevated monorail with station, night fireworks (F)
+- Skyline: LED facade fins, patrol helicopter with searchlight, elevated monorail with station, night fireworks
 
 ## v1.1.0 — 2026-11-29
 
