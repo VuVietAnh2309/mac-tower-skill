@@ -1,6 +1,6 @@
 {
   "name": "mac-tower",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Turn a folder tree into an interactive three.js 3D office tower — floors for folders, repos and services, animated agents, night city.",
   "author": { "name": "Vu Viet Anh", "url": "https://github.com/VuVietAnh2309" },
   "homepage": "https://github.com/VuVietAnh2309/mac-tower-skill",

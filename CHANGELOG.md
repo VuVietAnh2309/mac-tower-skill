@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.2.0 — 2026-12-01
 
 - Eco mode (L, toolbar 🍃): pixel ratio 1, bloom passes skipped, shadow map refreshed once a second, frame rate capped
   at 30 fps and 20 fps after 15 s without input (any input wakes it). Turns on by itself when the laptop runs on battery
