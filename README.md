@@ -69,6 +69,7 @@ Block size = folder size, colour = category, white pin = repo on GitHub, red cap
 - Optional background music (your own file, never committed)
 - Mobile layout with a bottom sheet
 - ~1.7k draw calls closed view, 60 fps — merged people, frozen static decor, layered basement
+- Eco mode (<kbd>L</kbd>, automatic on battery): about 30× fewer GPU render passes per second, 20 fps when idle
 </details>
 
 <details>
@@ -85,8 +86,9 @@ Block size = folder size, colour = category, white pin = repo on GitHub, red cap
 | <kbd>⌘K</kbd> | search | <kbd>I</kbd> | hide the panel |
 | <kbd>T</kbd> | guided tour (<kbd>←</kbd> <kbd>→</kbd> step) | <kbd>P</kbd> | fireworks |
 | <kbd>F</kbd> | fullscreen | <kbd>H</kbd> | home view |
+| <kbd>L</kbd> | eco mode — 1× pixels, no bloom, ≤ 30 fps (on by itself on battery) | | |
 
-URL options: `?sky=day|night`, `?weather=rain`, `?backup=ok|stale|failed`, `?debug` (exposes `window.__tower`).
+URL options: `?sky=day|night`, `?weather=rain`, `?backup=ok|stale|failed`, `?eco` (start in eco mode), `?debug` (exposes `window.__tower`).
 </details>
 
 <details>

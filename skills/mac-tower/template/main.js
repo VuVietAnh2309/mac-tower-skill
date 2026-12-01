@@ -3086,7 +3086,7 @@ const extras = { fins: [], fw: null };
   // u of the station: nearest spaced point to the platform
   let best = 1e9; pts.forEach((p, k) => { const d = Math.hypot(p.x - (x0 + 1), p.z - (z0 + z1) / 2); if (d < best) { best = d; extras.train.stU = k / pts.length; } });
 
-  // fireworks: shells burst behind the tower at night (auto every ~20–40 s, or press F)
+  // fireworks: shells burst behind the tower at night (auto every ~20–40 s, or press P)
   const NP = 900;
   const g = new THREE.BufferGeometry();
   const pos = new Float32Array(NP * 3), col = new Float32Array(NP * 3);
@@ -3630,6 +3630,49 @@ const tour = (() => {
   return { start, stop, show, update, st, stops };
 })();
 
+// ---------- eco mode (L): fewer pixels, no bloom, cached shadows, capped frame rate ----------
+// Full quality renders up to 2x pixels + bloom + soft shadows at the display's refresh rate, which keeps a laptop GPU
+// busy even when nobody is touching the page. Eco trades the glow for a cool, quiet machine. It turns on by itself on
+// battery (Chrome/Edge expose navigator.getBattery) until the user picks a side with L; ?eco forces it on.
+const eco = (() => {
+  const FULL_DPR = Math.min(devicePixelRatio, 2), IDLE_MS = 15000, SHADOW_MS = 1000;
+  const st = { on: false, last: 0, active: performance.now(), shadowAt: 0 };
+  function apply(on) {
+    st.on = on;
+    const dpr = on ? 1 : FULL_DPR;
+    renderer.setPixelRatio(dpr); renderer.setSize(innerWidth, innerHeight);
+    composer.setPixelRatio(dpr); composer.setSize(innerWidth, innerHeight);
+    renderer.shadowMap.autoUpdate = !on; renderer.shadowMap.needsUpdate = true;
+    press("t-eco", on); document.body.classList.toggle("eco", on);
+    $("t-eco-tt").textContent = on ? "Tiết kiệm pin: bật (L)" : "Tiết kiệm pin (L)";
+  }
+  const toggle = () => { store.set("tower.eco", st.on ? "0" : "1"); apply(!st.on); };
+  $("t-eco").onclick = toggle;
+  addEventListener("keydown", e => {
+    if (e.target.tagName === "INPUT" || e.metaKey || e.ctrlKey || document.querySelector(".scrim.on")) return;
+    if (e.key === "l" || e.key === "L") toggle();
+  });
+  for (const ev of ["pointerdown", "pointermove", "wheel", "keydown", "touchstart"])
+    addEventListener(ev, () => (st.active = performance.now()), { passive: true, capture: true });
+  const saved = store.get("tower.eco");
+  if (qs.has("eco") || saved === "1") apply(true);
+  else if (saved === null && navigator.getBattery)
+    navigator.getBattery().then(b => {
+      const follow = () => { if (store.get("tower.eco") === null && st.on === b.charging) apply(!b.charging); };
+      follow(); b.addEventListener("chargingchange", follow);
+    }).catch(() => {});
+  // called once per display frame: false = skip this frame
+  function frame(now, busy) {
+    if (!st.on) return true;
+    const idle = !busy && now - st.active > IDLE_MS, gap = 1000 / (idle ? 20 : 30);
+    if (now - st.last < gap - 2) return false;
+    st.last = now;
+    if (now - st.shadowAt > SHADOW_MS) { renderer.shadowMap.needsUpdate = true; st.shadowAt = now; }
+    return true;
+  }
+  return { st, apply, frame };
+})();
+
 // ---------- go ----------
 function frame() {
   const wide = innerWidth > 760;
@@ -3652,7 +3695,7 @@ place();
 setMode("closed");
 requestAnimationFrame(() => setTimeout(() => $("loader").classList.add("done"), 250));
 
-if (qs.has("debug")) window.__tower = { camera, controls, setMode, agents, peds, SW, SD, floors, districts, bgm, commuter, renderer, scene, extras, tour };
+if (qs.has("debug")) window.__tower = { camera, controls, setMode, agents, peds, SW, SD, floors, districts, bgm, commuter, renderer, scene, extras, tour, eco };
 const clock = new THREE.Clock();
 // merge static decor now that every list it consults exists
 try {
@@ -3666,6 +3709,7 @@ try {
   window.__freezeStats = stats;
 } catch (err) { console.error("freezeStatic failed", err); window.__freezeErr = String(err.stack || err); }
 renderer.setAnimationLoop(() => {
+  if (!eco.frame(performance.now(), tour.st.on)) return;                    // camera moves follow input, which resets the idle clock
   const t = clock.getElapsedTime();
   if (Math.abs(open - openGoal) > 0.001) { open += (openGoal - open) * 0.06; if (Math.abs(open - openGoal) < 0.002) open = openGoal; place(); }
   if (camGoal.active) {
@@ -3692,6 +3736,6 @@ renderer.setAnimationLoop(() => {
   updateLinks();
   controls.update();
   updateGarage(t, Math.min(0.05, t - (updateGarage.last ?? t))); updateGarage.last = t;
-  composer.render();
+  if (eco.st.on) renderer.render(scene, camera); else composer.render();   // eco: skip the bloom passes
   css.render(scene, camera);
 });

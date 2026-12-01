@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Eco mode (L, toolbar 🍃): pixel ratio 1, bloom passes skipped, shadow map refreshed once a second, frame rate capped
+  at 30 fps and 20 fps after 15 s without input (any input wakes it). Turns on by itself when the laptop runs on battery
+  (Chrome / Edge battery API) until you choose with L; the choice is remembered. `?eco` starts in eco mode. Measured on
+  the demo tower: 900 → 30 render calls per second.
 - Guided tour (T): scripted camera route — plaza, SKY BAR, open tower, each floor, B1 vault, skyline — with a caption card, progress bar, ← → to step; any drag or key hands control back
 - Fireworks key moved from F to P (F already toggled fullscreen, so one press did both)
 - Robots: lobby receptionist with greeting bubble, robot vacuum; rooftop SKY BAR (robot bartender), DJ booth with stage lights, pool floats
