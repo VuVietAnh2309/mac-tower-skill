@@ -18,7 +18,9 @@ Paths below are relative to this skill's folder (`${CLAUDE_PLUGIN_ROOT}/skills/m
 1. **Data** – `python3 <skill>/scripts/export_tree.py <root> --out ./mac-tower/machine.json --owner <NAME>`.
    Defaults are privacy-safe: level-2 names hidden, no file names, no absolute paths, rounded sizes.
    `--show-names` exports names (keep that file local), `--hide <group>` drops a group's children,
-   `--category NAME=cat` fixes colours. Fake data instead: `python3 <skill>/scripts/make_demo.py ./mac-tower/machine.json`.
+   `--category NAME=cat` fixes colours, `--dry-run` shows the per-group table without writing (show it to the user
+   before a first real export). The exporter validates before writing; after editing machine.json by hand run
+   `python3 <skill>/scripts/validate_machine.py ./mac-tower/machine.json`. Fake data instead: `python3 <skill>/scripts/make_demo.py ./mac-tower/machine.json`.
    Schema: [references/data-schema.md](references/data-schema.md).
 2. **Serve** – `cd mac-tower && python3 -m http.server 8765 --bind 127.0.0.1`, open http://127.0.0.1:8765/.
    Optional music: drop `media/bgm.m4a` next to index.html (never publish someone's song).

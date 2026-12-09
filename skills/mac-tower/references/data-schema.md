@@ -25,4 +25,9 @@
 Categories (colour + label): `research study work code side personal archive inbox other`
 — edit `PALETTE` / `CAT_NAME` at the top of `template/main.js` to add more.
 
+Check a file with `python3 scripts/validate_machine.py <machine.json>` (exit 1 on an error). Errors: a field main.js
+reads is missing or has the wrong type, `tower.owner` is empty, `groups` is empty or all 0 KB, or `anonymised: true`
+while a block still has a `name` / `repo_names`. Warnings: totals that do not match the groups, an unknown category,
+a service `kind` other than `agent` / `db`.
+
 `name: null` renders an unnamed block (privacy). `hidden_children: true` renders the group with no blocks.

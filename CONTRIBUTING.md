@@ -5,4 +5,7 @@
 3. Keep the closed view around 1.7k draw calls ([references/performance.md](skills/mac-tower/references/performance.md)).
 4. Open a PR with a before/after screenshot of every view you touched and no console errors.
 
+Changed `export_tree.py`, `make_demo.py` or the schema? Run `python3 skills/mac-tower/scripts/validate_machine.py
+skills/mac-tower/template/machine.json` — CI runs the same checks.
+
 Never commit real scans made with `--show-names`, personal music, or any private folder data.

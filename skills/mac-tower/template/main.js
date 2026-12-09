@@ -809,8 +809,11 @@ const svcLinks = [];
 }
 
 const github = antenna("GitHub", `${ghAnchors.length} thư mục có repo trên GitHub`, 0xdfe8ff, -SW * 0.32, -SD * 0.25, 4.2);
-const drive = antenna(data.backup.remote ?? T.backupRemote, `backup ${data.backup.schedule}`, 0x4fd486, SW * 0.32, -SD * 0.25, 3.2);
-drive.userData.info.lines.push("Không backup: " + data.backup.excluded.join(", "));
+// the exporter does not know the backup schedule and writes "—"; say nothing rather than "Mỗi —"
+const SCHED = data.backup.schedule && data.backup.schedule !== "—" ? data.backup.schedule : "";
+const EXCL = data.backup.excluded.length ? data.backup.excluded.join(", ") : "không có";
+const drive = antenna(data.backup.remote ?? T.backupRemote, SCHED ? `backup ${SCHED}` : "backup", 0x4fd486, SW * 0.32, -SD * 0.25, 3.2);
+drive.userData.info.lines.push("Không backup: " + EXCL);
 
 // ---------- links ----------
 const dashed = hex => new THREE.LineDashedMaterial({ color: hex, dashSize: 0.4, gapSize: 0.22, transparent: true, opacity: 0.9 });
@@ -1227,7 +1230,7 @@ function renderOverview() {
       <div class="kv"><span>${nb}/${data.groups.length} nhóm được backup</span><b>${Math.round(backupKB / totalKB * 100)}%</b></div>
       <div class="meter"><i style="width:${(backupKB / totalKB * 100).toFixed(1)}%"></i></div>
       ${data.backup.last ? `<div class="kv" style="margin-top:8px"><span>Lần gần nhất ${esc(data.backup.last.at)}</span><b style="color:${data.backup.last.ok ? "#5ad68a" : "#ff5544"}">${data.backup.last.ok ? "thành công" : "lỗi"}</b></div>` : ""}
-      <p class="note" style="margin:8px 0 0">Mỗi ${esc(data.backup.schedule)}. Không backup: ${esc(data.backup.excluded.join(", "))}.</p></div>
+      <p class="note" style="margin:8px 0 0">${SCHED ? `Mỗi ${esc(SCHED)}. ` : ""}Không backup: ${esc(EXCL)}.</p></div>
     <div class="fade-in"><button class="btn primary" id="cta-open">Mở tòa nhà</button></div>
     <div class="fade-in"><div class="eyebrow" style="margin-bottom:8px">Chú giải</div><div class="legend">
       ${Object.entries(CAT_NAME).filter(([k]) => data.groups.some(g => g.category === k))
