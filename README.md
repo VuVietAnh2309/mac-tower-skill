@@ -11,7 +11,7 @@ interactive night-city high-rise. Every floor is a layer of your disk, and AI-ag
   <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT">
 </p>
 
-<p align="center"><img src="assets/tower.png" alt="Mac Tower at dusk: five glass floors, rooftop MAC TOWER sign, GitHub and Google Drive beacons, overview panel" width="100%"></p>
+<p align="center"><img src="assets/tower.png" alt="Mac Tower at dusk with demo data: glass floors with LED fins, rooftop MAC TOWER sign and searchlights, GitHub and Google Drive beacons, patrol helicopter, monorail, plaza fountain and food trucks, overview panel" width="100%"></p>
 
 ## Quick start
 
@@ -158,6 +158,38 @@ skills/mac-tower/
   template/                  index.html + main.js (three.js via CDN importmap) + machine.json
 assets/                      README images
 ```
+</details>
+
+<details>
+<summary><b>🩺 Troubleshooting</b></summary>
+
+<br>
+
+| Symptom | Cause and fix |
+|---|---|
+| Stuck on *Đang dựng tòa nhà…* after opening `index.html` by double-click | Browsers block ES modules on `file://`. Serve the folder: `python3 -m http.server 8765 --bind 127.0.0.1`, open http://127.0.0.1:8765/. The loader says so too. |
+| *Không đọc được machine.json* on the loader | The file is missing or not valid JSON. Run `scripts/make_demo.py` or `scripts/export_tree.py`, then `scripts/validate_machine.py machine.json`. |
+| `export_tree.py` prints `not written: N error(s)` | The scan would produce a file the page cannot draw (empty `--owner`, a folder with no sub-folders, …). Fix what the `error:` lines say; `--dry-run` shows the table without writing. |
+| Console shows `404 media/bgm.m4a` | Harmless — background music is optional. Drop your own `media/bgm.m4a` next to `index.html` or ignore it. |
+| Laptop fan spins up, low frame rate | Press <kbd>L</kbd> (eco mode: 1× pixels, no bloom, ≤ 30 fps) or open with `?eco`. It turns on by itself on battery in Chrome / Edge. |
+| Loader shows *Lỗi khi dựng: … WebGL …* | WebGL is off or blocked. Turn on hardware acceleration in the browser settings and reload. |
+| Edited `machine.json` but nothing changed | Data is fetched without cache, but `main.js` may be cached — hard-reload (<kbd>⌘</kbd><kbd>⇧</kbd><kbd>R</kbd>). |
+| Scan of a big disk is slow | `export_tree.py` runs one `du` pass over the root. Scan a narrower root (e.g. `~/Documents`, not `~`). |
+</details>
+
+<details>
+<summary><b>🗺️ Roadmap</b></summary>
+
+<br>
+
+Ideas, not promises — open an issue if one matters to you.
+
+- [x] Plugin install, guided tour, eco mode (v1.1 – v1.2)
+- [x] `--dry-run` and `validate_machine.py`, CI on the data scripts
+- [ ] Windows: size the folders without `du` (pure-Python walk)
+- [ ] Fill `services` and `backup.last` from the system (launchd / systemd timers, last backup log) instead of by hand
+- [ ] Share card: one-click PNG of the current view with the overview panel
+- [ ] English UI strings next to the Vietnamese ones (`?lang=en`)
 </details>
 
 ## License

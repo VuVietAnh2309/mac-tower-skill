@@ -31,7 +31,14 @@ const STORY = 4.2, OPEN = 7.0;
 const BLUE = { slab: 0x12233d, grid: 0x2b4a78, edge: 0x6f9be0, line: 0x9cc3ff };
 
 const full = new URLSearchParams(location.search).has("full");
-const data = await (await fetch(full ? "machine-full.json" : "machine.json", { cache: "no-store" })).json();
+const DATA_FILE = full ? "machine-full.json" : "machine.json";
+const data = await fetch(DATA_FILE, { cache: "no-store" })
+  .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+  .catch(e => {
+    window.towerFail?.(`Không đọc được <code>${DATA_FILE}</code> (${e.message}).<br>Tạo nó bằng <code>python3 scripts/make_demo.py</code> ` +
+      `hoặc <code>scripts/export_tree.py</code>, rồi kiểm tra bằng <code>scripts/validate_machine.py</code>.`);
+    throw e;
+  });
 // personalisation: owner name on the lobby sign / floor-4 office, the scanned root, guide + backup labels, owner car
 const T = { owner: "OWNER", ownerTitle: "Chief Architect", root: "~/Documents", guide: "00_Machine_Guide",
   backupRemote: "Cloud", car: "Mac One", ...(data.tower ?? {}) };

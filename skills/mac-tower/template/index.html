@@ -42,6 +42,8 @@
   @keyframes lt { 0%, 100% { opacity: .15 } 40% { opacity: 1; background: rgba(143,192,255,.25) } }
   .load-title { font: 600 13px var(--mono); letter-spacing: .4em; color: var(--accent-2); }
   .load-sub { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .load-sub.err { color: #ffb4a8; max-width: 440px; line-height: 1.55; }
+  .load-sub.err code { font: 11px/1.4 ui-monospace, Menlo, monospace; color: #e8f0ff; }
 
   /* brand */
   .brand { position: fixed; top: 16px; left: 16px; width: 320px; padding: 12px 14px; display: flex; gap: 12px; align-items: center; z-index: 5; }
@@ -375,6 +377,19 @@
 </div>
 
 <div id="tip"></div>
+<script>
+// Runs even when the module cannot: say why the loader is stuck instead of spinning forever.
+window.towerFail = (html) => {
+  const el = document.getElementById("load-sub");
+  // first message wins: the specific one from main.js arrives before the generic uncaught-error event
+  if (el && !el.classList.contains("err") && !document.getElementById("loader").classList.contains("done")) {
+    el.innerHTML = html; el.classList.add("err");
+  }
+};
+if (location.protocol === "file:") towerFail("Mở trực tiếp từ file không chạy được (trình duyệt chặn module).<br>" +
+  "Chạy <code>python3 -m http.server 8765 --bind 127.0.0.1</code> trong thư mục này rồi mở <code>http://127.0.0.1:8765/</code>.");
+addEventListener("error", (e) => { if (e.message) towerFail("Lỗi khi dựng: <code>" + e.message.replace(/</g, "&lt;") + "</code>"); });
+</script>
 <script type="module" src="main.js"></script>
 </body>
 </html>
