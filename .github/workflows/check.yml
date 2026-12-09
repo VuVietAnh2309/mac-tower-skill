@@ -1,0 +1,42 @@
+name: check
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  data:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: skills/mac-tower
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Bundled machine.json is valid
+        run: python3 scripts/validate_machine.py template/machine.json
+      - name: Demo data is valid
+        run: python3 scripts/make_demo.py "$RUNNER_TEMP/demo.json" && python3 scripts/validate_machine.py "$RUNNER_TEMP/demo.json"
+      - name: Export a fake folder tree
+        run: |
+          T="$RUNNER_TEMP/tree"
+          mkdir -p "$T/Research/Papers" "$T/Github/app" "$T/Github/tool/env" "$T/Personal/photos"
+          git init -q "$T/Github/app"
+          touch "$T/Github/tool/env/pyvenv.cfg"
+          head -c 200000 /dev/urandom > "$T/Research/Papers/a.bin"
+          python3 scripts/export_tree.py "$T" --dry-run --hide Personal
+          python3 scripts/export_tree.py "$T" --out "$RUNNER_TEMP/out.json" --owner CI
+          python3 scripts/validate_machine.py "$RUNNER_TEMP/out.json"
+          python3 -c "import json,sys; d=json.load(open(sys.argv[1])); assert all(c['name'] is None for g in d['groups'] for c in g['children']), 'names leaked'" "$RUNNER_TEMP/out.json"
+      - name: Exporter refuses an empty owner
+        run: |
+          if python3 scripts/export_tree.py "$RUNNER_TEMP/tree" --out "$RUNNER_TEMP/bad.json" --owner ""; then exit 1; fi
+          test ! -e "$RUNNER_TEMP/bad.json"
+      - name: main.js parses
+        run: cp template/main.js "$RUNNER_TEMP/main.mjs" && node --check "$RUNNER_TEMP/main.mjs"

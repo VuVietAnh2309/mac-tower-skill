@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- `export_tree.py --dry-run`: per-group table (category, size, blocks, repos, venvs, backup) and the privacy settings,
+  nothing written
+- `scripts/validate_machine.py`: checks a machine.json against what `main.js` reads (missing fields, wrong types,
+  empty owner, no groups, all-zero sizes) and refuses an anonymised file that still carries folder names. The exporter
+  runs it before writing and writes nothing on an error (exit 1)
+- An exported file without a backup schedule no longer shows "Mỗi —. Không backup: ." in the overview panel
+- Empty folders show as "0 MB" instead of "~1 MB"
+- CI: validates the bundled and demo data, exports a fake folder tree, and syntax-checks `main.js`
+
 ## v1.2.0 — 2026-12-01
 
 - Eco mode (L, toolbar 🍃): pixel ratio 1, bloom passes skipped, shadow map refreshed once a second, frame rate capped

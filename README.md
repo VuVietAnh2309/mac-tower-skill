@@ -29,6 +29,7 @@ Then ask Claude: *"build me a 3D tower of my Documents folder"*.
 ```bash
 git clone https://github.com/VuVietAnh2309/mac-tower-skill && cd mac-tower-skill/skills/mac-tower
 python3 scripts/make_demo.py                                   # fake data — or scan your own folder:
+python3 scripts/export_tree.py ~/Documents --dry-run           # preview what would be exported, write nothing
 python3 scripts/export_tree.py ~/Documents --out template/machine.json --owner YOURNAME
 cd template && python3 -m http.server 8765 --bind 127.0.0.1    # open http://127.0.0.1:8765/
 ```
@@ -102,6 +103,9 @@ URL options: `?sky=day|night`, `?weather=rain`, `?backup=ok|stale|failed`, `?eco
 - file names and absolute paths are never exported; sizes are rounded
 - `--hide <folder>` drops a folder's contents entirely; `--no-backup <folder>` marks it as not backed up
 - `media/` (music) and `machine-full.json` are git-ignored
+- `--dry-run` prints a per-group table and the privacy settings and writes nothing
+- every export is checked before it is written; `scripts/validate_machine.py machine.json` checks a hand-edited file
+  (it also refuses an anonymised file that still carries folder names)
 </details>
 
 <details>
@@ -149,6 +153,7 @@ skills/mac-tower/
   SKILL.md                   skill entry point for Claude Code
   references/                schema, design, performance, testing notes
   scripts/export_tree.py     scan a folder → machine.json (stdlib only)
+  scripts/validate_machine.py  check a machine.json before the page loads it
   scripts/make_demo.py       fake data for a quick look
   template/                  index.html + main.js (three.js via CDN importmap) + machine.json
 assets/                      README images

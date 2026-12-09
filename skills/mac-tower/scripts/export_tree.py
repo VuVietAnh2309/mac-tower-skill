@@ -3,10 +3,12 @@
 
     python3 scripts/export_tree.py ~/Documents --out template/machine.json --owner ANHVU
     python3 scripts/export_tree.py ~/Projects --show-names --hide Personal --hide Work
+    python3 scripts/export_tree.py ~/Documents --dry-run        # print what would be exported, write nothing
 
 Floors: level-1 folders become "groups" (Tầng 2), level-2 folders "blocks" (Tầng 3), git repos and venvs the top floor.
 Privacy by default: level-2 folder names are NOT exported (blocks are unnamed) unless --show-names; --hide drops a
 group's children entirely; file names and absolute paths are never exported; sizes are rounded.
+The result is checked with validate_machine.py before it is written; on an error nothing is written (exit 1).
 Standard library only. Read-only on the scanned tree.
 """
 import argparse
@@ -14,6 +16,10 @@ import datetime
 import json
 import os
 import subprocess
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from validate_machine import validate  # noqa: E402
 
 GUESS = {  # folder-name keyword -> category (first match wins); override with --category NAME=cat
     "research": "research", "paper": "research", "study": "study", "course": "study", "msc": "study", "school": "study",
@@ -58,6 +64,8 @@ def remote_of(path):
 
 
 def bucket(kb):
+    if kb == 0:
+        return "0 MB"
     gb = kb / 1024 / 1024
     if gb >= 1:
         return f"~{round(gb):d} GB" if gb >= 10 else f"~{gb:.1f} GB"
@@ -82,6 +90,7 @@ def main():
     ap.add_argument("--no-backup", action="append", default=[], help="group shown as not backed up")
     ap.add_argument("--backup-remote", default="Cloud")
     ap.add_argument("--category", action="append", default=[], metavar="NAME=CAT")
+    ap.add_argument("--dry-run", action="store_true", help="print a per-group summary and checks; write nothing")
     a = ap.parse_args()
     root = os.path.abspath(os.path.expanduser(a.root))
     overrides = dict(x.split("=", 1) for x in a.category)
@@ -132,11 +141,39 @@ def main():
         "groups": groups,
         "totals": {"repos": len(repos), "venvs": len(venvs), "kb": sum(g["kb"] for g in groups)},
     }
+    err, warn = validate(data)
+    blocks = sum(len(g["children"]) for g in groups)
+    if a.dry_run:
+        summary(data, root, a)
+    for m in warn:
+        print("warning:", m, file=sys.stderr)
+    for m in err:
+        print("error:", m, file=sys.stderr)
+    if err:
+        print(f"not written: {len(err)} error(s)", file=sys.stderr)
+        sys.exit(1)
+    if a.dry_run:
+        print(f"dry run: would write {a.out}: {len(groups)} groups, {blocks} blocks, {len(repos)} repos, "
+              f"{len(venvs)} venvs, names={'shown' if a.show_names else 'hidden'}")
+        return
     with open(a.out, "w") as fh:
         json.dump(data, fh, ensure_ascii=False, indent=1)
-    print(f"wrote {a.out}: {len(groups)} groups, {sum(len(g['children']) for g in groups)} blocks, "
+    print(f"wrote {a.out}: {len(groups)} groups, {blocks} blocks, "
           f"{len(repos)} repos, {len(venvs)} venvs, names={'shown' if a.show_names else 'hidden'}")
 
+
+def summary(data, root, a):
+    """Per-group table for --dry-run: what each floor will show, largest first."""
+    print(f"scan of {root}  ({bucket(data['totals']['kb'])}, generated {data['generated']})")
+    print(f"{'group':<24} {'category':<9} {'size':>9} {'blocks':>6} {'repos':>5} {'venvs':>5}  backup")
+    for g in sorted(data["groups"], key=lambda g: -g["kb"]):
+        name = g["name"] if len(g["name"]) <= 24 else g["name"][:23] + "…"
+        blocks = "hidden" if g["hidden_children"] else str(len(g["children"]))
+        print(f"{name:<24} {g['category']:<9} {g['size']:>9} {blocks:>6} {g['repos']:>5} {g['venvs']:>5}  "
+              f"{'yes' if g['backup'] else 'no'}")
+    named = sum(1 for g in data["groups"] for c in g["children"] if c["name"])
+    print(f"privacy: level-2 names {'EXPORTED (' + str(named) + ')' if a.show_names else 'hidden'}; "
+          f"hidden groups: {', '.join(a.hide) or 'none'}; file names and absolute paths: never")
 
 if __name__ == "__main__":
     main()
