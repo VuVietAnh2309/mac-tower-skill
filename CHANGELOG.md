@@ -9,6 +9,9 @@
   runs it before writing and writes nothing on an error (exit 1)
 - An exported file without a backup schedule no longer shows "Mỗi —. Không backup: ." in the overview panel
 - Empty folders show as "0 MB" instead of "~1 MB"
+- Loader explains a stuck start instead of spinning: opened from `file://` (with the `http.server` command), or
+  `machine.json` missing / not valid JSON (with the scripts that make and check it)
+- README: Troubleshooting and Roadmap sections; new screenshot made from demo data (v1.2 skyline, clear dusk)
 - CI: validates the bundled and demo data, exports a fake folder tree, and syntax-checks `main.js`
 
 ## v1.2.0 — 2026-12-01
