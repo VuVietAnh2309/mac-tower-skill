@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.3.0 — 2026-12-11
 
 - `export_tree.py --dry-run`: per-group table (category, size, blocks, repos, venvs, backup) and the privacy settings,
   nothing written
