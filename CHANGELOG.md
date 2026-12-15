@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Windows: `export_tree.py` sizes folders with a Python walk when `du` is missing (or with `--no-du`), instead of
+  crashing. Sizes are apparent file sizes, so they can differ slightly from `du`; after rounding they match in CI.
+- A repo is still exported when `git` is not installed (no GitHub pin) instead of the exporter crashing
+- CI: a Windows job exports a fake tree; on Linux the `du` and Python-walk exports must give the same rounded sizes
+
 ## v1.3.0 — 2026-12-11
 
 - `export_tree.py --dry-run`: per-group table (category, size, blocks, repos, venvs, backup) and the privacy settings,
