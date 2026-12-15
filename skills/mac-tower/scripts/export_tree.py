@@ -9,12 +9,13 @@ Floors: level-1 folders become "groups" (Táº§ng 2), level-2 folders "blocks" (Tá
 Privacy by default: level-2 folder names are NOT exported (blocks are unnamed) unless --show-names; --hide drops a
 group's children entirely; file names and absolute paths are never exported; sizes are rounded.
 The result is checked with validate_machine.py before it is written; on an error nothing is written (exit 1).
-Standard library only. Read-only on the scanned tree.
+Standard library only (sizes come from du, or a Python walk where du is missing). Read-only on the scanned tree.
 """
 import argparse
 import datetime
 import json
 import os
+import shutil
 import subprocess
 import sys
 
@@ -31,7 +32,9 @@ SKIP = {"node_modules", ".git", "__pycache__", ".venv", "venv", "Library", ".cac
 
 
 def du(root):
-    """{relative path: KiB} for depth 1 and 2, one du pass."""
+    """{relative path: KiB} for depth 1 and 2, one du pass; a Python walk where there is no du (e.g. Windows)."""
+    if not shutil.which("du"):
+        return walk_sizes(root)
     out = subprocess.run(["du", "-k", "-d", "2", root], capture_output=True, text=True).stdout
     res = {}
     for line in out.splitlines():
@@ -40,6 +43,30 @@ def du(root):
         if rel != ".":
             res[rel] = int(kb)
     return res
+
+
+def walk_sizes(root):
+    """Same shape as du(): {relative path: KiB} for depth 1 and 2, from file sizes (symlinks not followed).
+
+    Apparent size rather than disk blocks, so numbers can differ a little from du; the tower only shows rounded sizes.
+    """
+    total = {}
+    for d, dirs, files in os.walk(root, onerror=lambda e: None):
+        rel = os.path.relpath(d, root)
+        parts = [] if rel == "." else rel.split(os.sep)
+        size = 0
+        for f in files:
+            try:
+                size += os.lstat(os.path.join(d, f)).st_size
+            except OSError:
+                continue
+        for depth in (1, 2):
+            if len(parts) >= depth:
+                key = os.path.join(*parts[:depth])
+                total[key] = total.get(key, 0) + size
+                if len(parts) == depth:
+                    total.setdefault(key, 0)
+    return {k: -(-v // 1024) for k, v in total.items()}
 
 
 def walk(root, depth=4):
@@ -59,7 +86,11 @@ def walk(root, depth=4):
 
 
 def remote_of(path):
-    r = subprocess.run(["git", "-C", path, "remote", "get-url", "origin"], capture_output=True, text=True)
+    """origin URL of a repo, or "" (also when git is not installed: the repo is still shown, without a GitHub pin)."""
+    try:
+        r = subprocess.run(["git", "-C", path, "remote", "get-url", "origin"], capture_output=True, text=True)
+    except OSError:
+        return ""
     return r.stdout.strip() if r.returncode == 0 else ""
 
 
@@ -90,12 +121,14 @@ def main():
     ap.add_argument("--no-backup", action="append", default=[], help="group shown as not backed up")
     ap.add_argument("--backup-remote", default="Cloud")
     ap.add_argument("--category", action="append", default=[], metavar="NAME=CAT")
+    ap.add_argument("--no-du", action="store_true",
+                    help="size folders with a Python walk instead of du (automatic when du is missing, e.g. Windows)")
     ap.add_argument("--dry-run", action="store_true", help="print a per-group summary and checks; write nothing")
     a = ap.parse_args()
     root = os.path.abspath(os.path.expanduser(a.root))
     overrides = dict(x.split("=", 1) for x in a.category)
 
-    sz = du(root)
+    sz = walk_sizes(root) if a.no_du else du(root)
     found = list(walk(root))
     repos = [p for k, p in found if k == "git"]
     venvs = [p for k, p in found if k == "venv"]
@@ -156,7 +189,7 @@ def main():
         print(f"dry run: would write {a.out}: {len(groups)} groups, {blocks} blocks, {len(repos)} repos, "
               f"{len(venvs)} venvs, names={'shown' if a.show_names else 'hidden'}")
         return
-    with open(a.out, "w") as fh:
+    with open(a.out, "w", encoding="utf-8") as fh:
         json.dump(data, fh, ensure_ascii=False, indent=1)
     print(f"wrote {a.out}: {len(groups)} groups, {blocks} blocks, "
           f"{len(repos)} repos, {len(venvs)} venvs, names={'shown' if a.show_names else 'hidden'}")

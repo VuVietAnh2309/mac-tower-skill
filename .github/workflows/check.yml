@@ -38,5 +38,36 @@ jobs:
         run: |
           if python3 scripts/export_tree.py "$RUNNER_TEMP/tree" --out "$RUNNER_TEMP/bad.json" --owner ""; then exit 1; fi
           test ! -e "$RUNNER_TEMP/bad.json"
+      - name: Python-walk sizes match du (after rounding; du gives an empty folder 4 KiB, the walk 0)
+        run: |
+          T="$RUNNER_TEMP/tree"
+          python3 scripts/export_tree.py "$T" --out "$RUNNER_TEMP/du.json" --owner CI
+          python3 scripts/export_tree.py "$T" --out "$RUNNER_TEMP/walk.json" --owner CI --no-du
+          python3 -c "import json,sys; s=lambda f:[(g['name'],g['size'],[c['size'] for c in g['children']]) for g in json.load(open(f))['groups']]; a,b=s(sys.argv[1]),s(sys.argv[2]); ok=all(x[0]==y[0] and x[1] in (y[1], '~1 MB' if y[1]=='0 MB' else y[1]) and all(p==q or q=='0 MB' for p,q in zip(x[2],y[2])) for x,y in zip(a,b)); assert ok and len(a)==len(b),(a,b)" "$RUNNER_TEMP/du.json" "$RUNNER_TEMP/walk.json"
       - name: main.js parses
         run: cp template/main.js "$RUNNER_TEMP/main.mjs" && node --check "$RUNNER_TEMP/main.mjs"
+
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: skills/mac-tower
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Export a fake folder tree (no du; sizes from the Python walk)
+        shell: pwsh
+        run: |
+          $T = Join-Path $env:RUNNER_TEMP "tree"
+          New-Item -ItemType Directory -Force "$T/Research/Papers", "$T/Github/app/.git", "$T/Personal/photos" | Out-Null
+          Set-Content "$T/Research/Papers/a.txt" ("x" * 200000)
+          python scripts/export_tree.py $T --dry-run --no-du
+          if ($LASTEXITCODE) { exit 1 }
+          python scripts/export_tree.py $T --out "$env:RUNNER_TEMP/out.json" --owner CI --no-du
+          if ($LASTEXITCODE) { exit 1 }
+          python scripts/validate_machine.py "$env:RUNNER_TEMP/out.json"
+          if ($LASTEXITCODE) { exit 1 }
+          python scripts/make_demo.py "$env:RUNNER_TEMP/demo.json"
+          python scripts/validate_machine.py "$env:RUNNER_TEMP/demo.json"
