@@ -189,7 +189,7 @@ def main():
         print(f"dry run: would write {a.out}: {len(groups)} groups, {blocks} blocks, {len(repos)} repos, "
               f"{len(venvs)} venvs, names={'shown' if a.show_names else 'hidden'}")
         return
-    with open(a.out, "w") as fh:
+    with open(a.out, "w", encoding="utf-8") as fh:
         json.dump(data, fh, ensure_ascii=False, indent=1)
     print(f"wrote {a.out}: {len(groups)} groups, {blocks} blocks, "
           f"{len(repos)} repos, {len(venvs)} venvs, names={'shown' if a.show_names else 'hidden'}")

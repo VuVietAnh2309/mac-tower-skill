@@ -4,6 +4,8 @@
 
 - Windows: `export_tree.py` sizes folders with a Python walk when `du` is missing (or with `--no-du`), instead of
   crashing. Sizes are apparent file sizes, so they can differ slightly from `du`; after rounding they match in CI.
+- `export_tree.py` and `make_demo.py` write `machine.json` as UTF-8 on every OS (Windows wrote cp1252, which the
+  validator and the page could not read)
 - A repo is still exported when `git` is not installed (no GitHub pin) instead of the exporter crashing
 - CI: a Windows job exports a fake tree; on Linux the `du` and Python-walk exports must give the same rounded sizes
 

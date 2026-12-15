@@ -42,5 +42,6 @@ data = {
     "totals": {"repos": R, "venvs": V, "kb": sum(g["kb"] for g in groups)},
 }
 out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "template", "machine.json")
-json.dump(data, open(out, "w"), ensure_ascii=False, indent=1)
+with open(out, "w", encoding="utf-8") as fh:
+    json.dump(data, fh, ensure_ascii=False, indent=1)
 print("wrote", os.path.normpath(out), len(groups), "groups")
