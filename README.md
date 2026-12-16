@@ -187,7 +187,7 @@ Ideas, not promises — open an issue if one matters to you.
 
 - [x] Plugin install, guided tour, eco mode (v1.1 – v1.2)
 - [x] `--dry-run` and `validate_machine.py`, CI on the data scripts (v1.3)
-- [x] Windows: size the folders without `du` (pure-Python walk, `--no-du`; automatic when `du` is missing)
+- [x] Windows: size the folders without `du` (pure-Python walk, `--no-du`; automatic when `du` is missing) (v1.4)
 - [ ] Fill `services` and `backup.last` from the system (launchd / systemd timers, last backup log) instead of by hand
 - [ ] Share card: one-click PNG of the current view with the overview panel
 - [ ] English UI strings next to the Vietnamese ones (`?lang=en`)
