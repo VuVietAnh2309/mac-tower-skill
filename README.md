@@ -34,6 +34,25 @@ python3 scripts/export_tree.py ~/Documents --out template/machine.json --owner Y
 cd template && python3 -m http.server 8765 --bind 127.0.0.1    # open http://127.0.0.1:8765/
 ```
 
+<details>
+<summary><b>On Windows</b> (PowerShell)</summary>
+
+<br>
+
+Same scripts, no `du` or `git` needed: folder sizes come from a Python walk and repos without `git` show no GitHub pin.
+
+```powershell
+git clone https://github.com/VuVietAnh2309/mac-tower-skill; cd mac-tower-skill\skills\mac-tower
+python scripts\make_demo.py                                    # fake data, or scan your own folder:
+python scripts\export_tree.py "$HOME\Documents" --dry-run
+python scripts\export_tree.py "$HOME\Documents" --out template\machine.json --owner YOURNAME
+cd template; python -m http.server 8765 --bind 127.0.0.1     # open http://127.0.0.1:8765/
+```
+
+Use `py` instead of `python` if that is how Python is installed. Sizes are file sizes rather than disk blocks, so they
+can differ a little from macOS / Linux; the tower only shows rounded sizes. CI runs the export on `windows-latest`.
+</details>
+
 Click the tower (or press **Space**) to open it — the facade fades and the storeys lift apart.
 
 <details>
