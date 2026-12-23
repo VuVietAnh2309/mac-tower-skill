@@ -70,10 +70,10 @@ def walk_sizes(root):
 
 
 def walk(root, depth=4):
-    """Yield ("git"|"venv", relative path) up to `depth` levels down."""
+    """Yield ("git"|"venv", relative path with "/" on every OS) up to `depth` levels down."""
     base = root.rstrip(os.sep).count(os.sep)
     for d, dirs, files in os.walk(root):
-        rel = os.path.relpath(d, root)
+        rel = os.path.relpath(d, root).replace(os.sep, "/")  # callers split and match on "/" (Windows uses "\\")
         if ".git" in dirs or ".git" in files:
             yield "git", rel
         if "pyvenv.cfg" in files:

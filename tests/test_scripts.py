@@ -193,6 +193,9 @@ class Export(unittest.TestCase):
         self.assertEqual(s["Research"], 293)
         self.assertEqual(s["Empty"], 0)
 
+    def test_walk_paths_use_slash(self):
+        self.assertEqual(sorted(export_tree.walk(self.root)), [("git", "Github/app"), ("venv", "Github/tool/env")])
+
     def test_default_export_is_anonymised_and_valid(self):
         p, d = self.export("--no-du")
         self.assertEqual(p.returncode, 0, p.stderr)
@@ -212,7 +215,11 @@ class Export(unittest.TestCase):
         self.assertEqual(p.returncode, 0, p.stderr)
         g = {x["id"]: x for x in d["groups"]}
         self.assertFalse(d["anonymised"])
-        self.assertEqual(sorted(c["name"] for c in g["Github"]["children"]), ["app", "tool"])
+        kids = {c["name"]: c for c in g["Github"]["children"]}
+        self.assertEqual(sorted(kids), ["app", "tool"])
+        self.assertEqual((kids["app"]["repos"], kids["app"]["repo_names"]), (1, ["app"]))  # #11 on Windows
+        self.assertTrue(kids["tool"]["venv"])
+        self.assertEqual((g["Github"]["repos"], g["Github"]["venvs"]), (1, 1))
         self.assertEqual(g["Personal"]["children"], [])
         self.assertTrue(g["Personal"]["hidden_children"])
 
