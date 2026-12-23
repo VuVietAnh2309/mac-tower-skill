@@ -6,6 +6,6 @@
 4. Open a PR with a before/after screenshot of every view you touched and no console errors.
 
 Changed `export_tree.py`, `make_demo.py` or the schema? Run `python3 skills/mac-tower/scripts/validate_machine.py
-skills/mac-tower/template/machine.json` — CI runs the same checks.
+skills/mac-tower/template/machine.json` and `python3 -m unittest discover -s tests` — CI runs the same checks.
 
 Never commit real scans made with `--show-names`, personal music, or any private folder data.

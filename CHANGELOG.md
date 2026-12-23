@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Windows: repos and venvs are counted per folder (lock, venv cap and GitHub pin were missing because paths
+  used `\` while the exporter matched on `/`) (#11)
+- Tests: `tests/test_scripts.py` (stdlib `unittest`) for `validate_machine.py` and `export_tree.py`; CI runs them on
+  Linux and Windows
+
 ## v1.4.0 — 2026-12-16
 
 - Windows: `export_tree.py` sizes folders with a Python walk when `du` is missing (or with `--no-du`), instead of
