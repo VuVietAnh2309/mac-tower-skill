@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Windows: repos and venvs are counted per folder again (lock, venv cap and GitHub pin were missing because paths
+- Windows: repos and venvs are counted per folder (lock, venv cap and GitHub pin were missing because paths
   used `\` while the exporter matched on `/`) (#11)
 - Tests: `tests/test_scripts.py` (stdlib `unittest`) for `validate_machine.py` and `export_tree.py`; CI runs them on
   Linux and Windows
